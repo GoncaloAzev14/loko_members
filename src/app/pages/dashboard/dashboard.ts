@@ -32,7 +32,11 @@ export class DashboardComponent {
   dues = toSignal(this.duesService.getAll(), { initialValue: [] as Due[] });
 
   activeMembers = computed(() => this.members().filter((m) => m.active));
-  unpaidDues = computed(() => this.dues().filter((d) => !d.paid));
+  // Dues of members removed by a squash are kept for history but no longer count as owed.
+  unpaidDues = computed(() => {
+    const ids = new Set(this.members().map((m) => m.id));
+    return this.dues().filter((d) => !d.paid && ids.has(d.memberId));
+  });
   totalUnpaid = computed(() => this.unpaidDues().reduce((sum, d) => sum + d.amount, 0));
 
   searchQuery = signal('');

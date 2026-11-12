@@ -279,3 +279,84 @@
 
   &:hover { filter: brightness(0.9); }
 }
+
+// Action cards (audit log / squash)
+.action-card {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  padding: 1rem 1.25rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+// Icon + text on the first line, call-to-action full width underneath (keeps long
+// translations from squeezing the text into a narrow column).
+.action-card--stacked {
+  flex-wrap: wrap;
+  align-items: flex-start;
+
+  .action-text { flex: 1 1 0; min-width: 0; }
+  .action-cta { flex: 1 1 100%; width: 100%; padding: 0.75rem; font-size: 0.9375rem; }
+}
+
+button.action-card {
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:hover { border-color: var(--primary); }
+}
+
+.action-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--primary);
+  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.action-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.action-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.action-hint {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.action-badge {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.1rem 0.5rem;
+  border-radius: 2rem;
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger);
+}
+
+.action-chevron {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  flex-shrink: 0;
+}

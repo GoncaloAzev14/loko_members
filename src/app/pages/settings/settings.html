@@ -79,6 +79,31 @@
     </div>
   </div>
 
+  <button class="card action-card" (click)="openAudit()">
+    <span class="action-icon"><ion-icon name="time-outline"></ion-icon></span>
+    <span class="action-text">
+      <span class="action-title">{{ i18n.t('audit.title') }}</span>
+      <span class="action-hint">{{ i18n.t('audit.settingsHint') }}</span>
+    </span>
+    <ion-icon name="chevron-forward-outline" class="action-chevron"></ion-icon>
+  </button>
+
+  @if (isAdmin && canSquash()) {
+    <div class="card action-card action-card--stacked">
+      <span class="action-icon"><ion-icon name="git-compare-outline"></ion-icon></span>
+      <span class="action-text">
+        <span class="action-title">
+          {{ i18n.t('squash.title') }}
+          @if (inactiveCount()) {
+            <span class="action-badge">{{ i18n.t('squash.inactiveBadge', { count: '' + inactiveCount() }) }}</span>
+          }
+        </span>
+        <span class="action-hint">{{ i18n.t('squash.hint') }}</span>
+      </span>
+      <button class="btn-primary-sm action-cta" (click)="showSquash.set(true)">{{ i18n.t('squash.open') }}</button>
+    </div>
+  }
+
   <div class="card">
     <div class="card-section">
       <div class="card-label">{{ i18n.t('settings.language') }}</div>
@@ -126,4 +151,8 @@
       </div>
     </div>
   </div>
+}
+
+@if (showSquash()) {
+  <app-squash-dialog (closed)="showSquash.set(false)" />
 }

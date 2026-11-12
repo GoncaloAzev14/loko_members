@@ -1,0 +1,118 @@
+<div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="close()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">
+        <span class="modal-icon"><ion-icon name="git-compare-outline"></ion-icon></span>
+        <h3>{{ i18n.t('squash.title') }}</h3>
+      </div>
+      <button class="modal-close" (click)="close()" [disabled]="squashRunning()">
+        <ion-icon name="close-outline"></ion-icon>
+      </button>
+    </div>
+
+    <div class="modal-body modal-body--scroll">
+      @if (squashLoading()) {
+        <div class="squash-state"><span class="spinner"></span> {{ i18n.t('squash.loading') }}</div>
+      }
+
+      @if (squashResult(); as r) {
+        <div class="squash-state squash-state--done">
+          <ion-icon name="checkmark-circle"></ion-icon>
+          <h4>{{ i18n.t('squash.doneTitle') }}</h4>
+          <p>{{ i18n.t('squash.done', { deleted: '' + r.deleted, renumbered: '' + r.renumbered }) }}</p>
+        </div>
+      }
+
+      @if (squashPlan(); as plan) {
+        @if (!squashHasChanges) {
+          <div class="squash-state">
+            <ion-icon name="checkmark-done-outline"></ion-icon>
+            <p>{{ i18n.t('squash.nothingToDo') }}</p>
+          </div>
+        } @else {
+          <div class="stats">
+            <div class="stat stat--delete">
+              <span class="stat-value">{{ plan.toDelete.length }}</span>
+              <span class="stat-label">{{ i18n.t('squash.statDelete') }}</span>
+            </div>
+            <div class="stat stat--renumber">
+              <span class="stat-value">{{ plan.renumbers.length }}</span>
+              <span class="stat-label">{{ i18n.t('squash.statRenumber') }}</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value">{{ plan.unchanged }}</span>
+              <span class="stat-label">{{ i18n.t('squash.statKeep') }}</span>
+            </div>
+          </div>
+
+          <p class="next-note">
+            <ion-icon name="arrow-forward-circle-outline"></ion-icon>
+            {{ i18n.t('squash.nextNumber', { n: '' + (plan.newMax + 1) }) }}
+          </p>
+
+          @if (plan.toDelete.length) {
+            <section class="squash-section">
+              <h4>{{ i18n.t('squash.willDelete') }}</h4>
+              <ul class="squash-rows">
+                @for (m of plan.toDelete; track m.id) {
+                  <li>
+                    <span class="row-avatar row-avatar--delete">{{ m.name.charAt(0).toUpperCase() }}</span>
+                    <span class="row-name">{{ m.name }}</span>
+                    <span class="row-chip row-chip--struck">#{{ m.memberNumber }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (plan.renumbers.length) {
+            <section class="squash-section">
+              <h4>{{ i18n.t('squash.willRenumber') }}</h4>
+              <ul class="squash-rows">
+                @for (r of plan.renumbers; track r.member.id) {
+                  <li>
+                    <span class="row-avatar">{{ r.member.name.charAt(0).toUpperCase() }}</span>
+                    <span class="row-name">{{ r.member.name }}</span>
+                    <span class="row-chip">#{{ r.from }}</span>
+                    <ion-icon name="arrow-forward-outline" class="row-arrow"></ion-icon>
+                    <span class="row-chip row-chip--accent">#{{ r.to }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (plan.skippedLegacy) {
+            <p class="squash-footnote">{{ i18n.t('squash.skippedLegacy', { count: '' + plan.skippedLegacy }) }}</p>
+          }
+
+          @if (plan.tooLarge) {
+            <p class="error-msg">{{ i18n.t('squash.errorTooLarge') }}</p>
+          } @else {
+            <div class="warning-box">
+              <ion-icon name="warning-outline"></ion-icon>
+              <span>{{ i18n.t('squash.warning') }}</span>
+            </div>
+          }
+        }
+      }
+
+      @if (squashError()) { <p class="error-msg">{{ squashError() }}</p> }
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-ghost" (click)="close()" [disabled]="squashRunning()">
+        {{ squashResult() ? i18n.t('squash.close') : i18n.t('settings.cancel') }}
+      </button>
+      @if (!squashResult() && squashHasChanges) {
+        <button
+          class="btn-danger"
+          (click)="confirmSquash()"
+          [disabled]="squashRunning() || squashLoading() || !!squashPlan()?.tooLarge"
+        >
+          @if (squashRunning()) { {{ i18n.t('squash.running') }} } @else { {{ i18n.t('squash.confirm') }} }
+        </button>
+      }
+    </div>
+  </div>
+</div>

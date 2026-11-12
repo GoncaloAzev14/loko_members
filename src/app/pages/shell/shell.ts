@@ -32,7 +32,7 @@ export class ShellComponent {
   private computeTabIndex(): number {
     const url = this.router.url;
     if (url.startsWith('/members')) return 1;
-    if (url.startsWith('/settings')) return 2;
+    if (url.startsWith('/settings') || url.startsWith('/audit')) return 2;
     return 0;
   }
 

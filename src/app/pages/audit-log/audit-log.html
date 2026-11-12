@@ -1,0 +1,65 @@
+<div class="page">
+  <button class="back-btn" (click)="goBack()">
+    <ion-icon name="arrow-back-outline"></ion-icon>
+    {{ i18n.t('audit.backToSettings') }}
+  </button>
+
+  <header class="hero">
+    <div class="hero-icon"><ion-icon name="time-outline"></ion-icon></div>
+    <div class="hero-text">
+      <h2>{{ i18n.t('audit.title') }}</h2>
+      <p>{{ i18n.t('audit.records', { count: '' + filtered().length }) }}</p>
+    </div>
+    <button class="icon-btn" (click)="exportCsv()" [disabled]="filtered().length === 0" [title]="i18n.t('csv.export')">
+      <ion-icon name="download-outline"></ion-icon>
+    </button>
+  </header>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <ion-icon name="search-outline"></ion-icon>
+      <input
+        type="search"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+        [placeholder]="i18n.t('audit.searchPlaceholder')"
+      />
+    </div>
+
+    <div class="chips">
+      <button class="chip" [class.active]="action() === 'all'" (click)="action.set('all')">
+        {{ i18n.t('audit.allActions') }}
+      </button>
+      @for (a of actions; track a) {
+        <button class="chip" [class.active]="action() === a" (click)="action.set(a)">
+          {{ i18n.t('audit.action.' + a) }}
+        </button>
+      }
+    </div>
+
+    <div class="date-row">
+      <label class="date-field">
+        <span>{{ i18n.t('audit.from') }}</span>
+        <input type="date" [ngModel]="from()" (ngModelChange)="from.set($event)" />
+      </label>
+      <label class="date-field">
+        <span>{{ i18n.t('audit.to') }}</span>
+        <input type="date" [ngModel]="to()" (ngModelChange)="to.set($event)" />
+      </label>
+      @if (hasFilters()) {
+        <button class="clear-btn" (click)="clearFilters()" [title]="i18n.t('audit.clear')">
+          <ion-icon name="close-circle-outline"></ion-icon>
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (filtered().length === 0) {
+    <div class="empty-state">
+      <ion-icon name="document-text-outline"></ion-icon>
+      <p>{{ i18n.t('audit.empty') }}</p>
+    </div>
+  } @else {
+    <app-audit-entries [entries]="filtered()" />
+  }
+</div>

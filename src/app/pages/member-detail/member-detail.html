@@ -134,6 +134,17 @@
         </div>
       }
     </div>
+
+    <div class="section">
+      <div class="section-header">
+        <h3>{{ i18n.t('memberDetail.history') }} <span class="count">{{ history().length }}</span></h3>
+      </div>
+      @if (history().length === 0) {
+        <div class="empty-small">{{ i18n.t('memberDetail.noHistory') }}</div>
+      } @else {
+        <app-audit-entries [entries]="history()" [showMember]="false" />
+      }
+    </div>
   } @else {
     <div class="empty-state">
       <ion-icon name="person-outline"></ion-icon>

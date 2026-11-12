@@ -29,11 +29,38 @@ export interface Due {
   paid: boolean;
   paidAt?: Timestamp;
   createdAt: Timestamp;
+  // Stamped by a members squash right before the member is deleted, so the due keeps a readable owner.
+  memberName?: string;
+  memberNumber?: number;
 }
 
 // Legacy dues predate the `year` field — always read a due's year through this helper.
 export function getDueYear(due: Due): number {
   return due.year ?? due.dueDate.toDate().getFullYear();
+}
+
+export type MemberAuditAction = 'created' | 'updated' | 'renumbered' | 'deleted';
+export type MemberAuditReason = 'manual' | 'csv-import' | 'squash';
+export type MemberStatus = 'active' | 'inactive' | 'deleted';
+
+export interface MemberAuditChange {
+  field: 'name' | 'email' | 'phone' | 'notes' | 'joinedAt' | 'memberNumber' | 'status';
+  from: string | number | null;
+  to: string | number | null;
+}
+
+// Append-only: rows are only ever created, never edited or deleted. memberName is a snapshot so the
+// row stays readable after the member document itself is gone.
+export interface MemberAudit {
+  id: string;
+  memberId: string;
+  memberName: string;
+  action: MemberAuditAction;
+  reason: MemberAuditReason;
+  changes: MemberAuditChange[];
+  timestamp: Timestamp;
+  performedBy: { uid: string; name: string };
+  batchId?: string; // groups every row written by one squash
 }
 
 export interface Manager {

@@ -5,14 +5,16 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MemberService, MemberNumberTakenError } from '../../services/member.service';
 import { DuesService } from '../../services/dues.service';
 import { ClubService } from '../../services/club.service';
-import { Member, Due, getDueYear } from '../../models/models';
+import { Member, MemberAudit, Due, getDueYear } from '../../models/models';
 import { Timestamp } from '@angular/fire/firestore';
 import { map } from 'rxjs';
 import { I18nService } from '../../services/i18n.service';
+import { MemberAuditService } from '../../services/member-audit.service';
+import { AuditEntriesComponent } from '../../components/audit-entries/audit-entries';
 
 @Component({
   selector: 'app-member-detail',
-  imports: [FormsModule],
+  imports: [FormsModule, AuditEntriesComponent],
   templateUrl: './member-detail.html',
   styleUrl: './member-detail.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -22,6 +24,7 @@ export class MemberDetailComponent implements OnInit {
   private router = inject(Router);
   private memberService = inject(MemberService);
   private duesService = inject(DuesService);
+  private auditService = inject(MemberAuditService);
   clubService = inject(ClubService);
   i18n = inject(I18nService);
 
@@ -33,6 +36,12 @@ export class MemberDetailComponent implements OnInit {
     this.duesService.getForMember(this.memberId),
     { initialValue: [] as Due[] }
   );
+
+  private audit = toSignal(
+    this.auditService.getForMember(this.memberId),
+    { initialValue: [] as MemberAudit[] }
+  );
+  history = computed(() => [...this.audit()].sort((a, b) => b.timestamp.toMillis() - a.timestamp.toMillis()));
 
   unpaidDues = computed(() => this.dues().filter((d) => !d.paid).sort((a, b) => a.dueDate.toMillis() - b.dueDate.toMillis()));
   paidDues = computed(() => this.dues().filter((d) => d.paid).sort((a, b) => b.paidAt!.toMillis() - a.paidAt!.toMillis()));

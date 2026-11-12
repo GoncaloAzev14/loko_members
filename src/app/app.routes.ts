@@ -45,6 +45,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/member-detail/member-detail').then((m) => m.MemberDetailComponent),
       },
       {
+        path: 'audit',
+        canActivate: [clubGuard],
+        loadComponent: () => import('./pages/audit-log/audit-log').then((m) => m.AuditLogComponent),
+      },
+      {
         path: 'settings',
         canActivate: [clubGuard],
         loadComponent: () => import('./pages/settings/settings').then((m) => m.SettingsComponent),

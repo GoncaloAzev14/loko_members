@@ -3,18 +3,18 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import {
   Firestore,
   Transaction,
+  DocumentReference,
   collection,
   collectionData,
   doc,
-  updateDoc,
-  deleteDoc,
   runTransaction,
   Timestamp,
 } from '@angular/fire/firestore';
 import { Observable, switchMap, filter } from 'rxjs';
 import { v4 as uuidv4 } from 'uuid';
-import { Member } from '../models/models';
+import { Member, MemberAuditReason } from '../models/models';
 import { ClubService } from './club.service';
+import { MemberAuditService } from './member-audit.service';
 
 export class MemberNumberTakenError extends Error {
   constructor(public readonly number: number) {
@@ -27,6 +27,7 @@ export class MemberNumberTakenError extends Error {
 export class MemberService {
   private firestore = inject(Firestore);
   private clubService = inject(ClubService);
+  private audit = inject(MemberAuditService);
 
   private membersCol(clubId: string) {
     return collection(this.firestore, 'clubs', clubId, 'members');
@@ -55,7 +56,8 @@ export class MemberService {
     data: Omit<Member, 'id' | 'joinedAt' | 'active' | 'memberNumber'> & {
       active?: boolean;
       memberNumber?: number;
-    }
+    },
+    reason: MemberAuditReason = 'manual'
   ): Promise<string> {
     const clubId = this.clubService.clubId()!;
     const id = uuidv4();
@@ -72,22 +74,41 @@ export class MemberService {
         ...rest,
       };
       tx.set(memberRef, stripUndefined(member));
+      tx.set(
+        this.audit.newRowRef(clubId),
+        this.audit.draft(member, 'created', reason, this.audit.createdChanges(member))
+      );
     });
 
     return id;
   }
 
   /** Reassigns a member's number, releasing their previous one (if any) so it becomes available again. */
-  async updateMemberNumber(id: string, newNumber: number, previousNumber?: number): Promise<void> {
+  async updateMemberNumber(
+    id: string,
+    newNumber: number,
+    previousNumber?: number,
+    reason: MemberAuditReason = 'manual'
+  ): Promise<void> {
     const clubId = this.clubService.clubId()!;
     const memberRef = doc(this.membersCol(clubId), id);
 
     await runTransaction(this.firestore, async (tx) => {
+      // Reads must precede writes, and reserveMemberNumber writes — so read the member first.
+      const before = await readMember(tx, memberRef);
       const assignedNumber = await this.reserveMemberNumber(tx, clubId, id, newNumber);
       if (previousNumber != null && previousNumber !== newNumber) {
         tx.delete(this.lockDoc(clubId, previousNumber));
       }
       tx.update(memberRef, { memberNumber: assignedNumber });
+
+      const changes = this.audit.updateChanges(before, { memberNumber: assignedNumber });
+      if (changes.length) {
+        tx.set(
+          this.audit.newRowRef(clubId),
+          this.audit.draft(before, 'renumbered', reason, changes)
+        );
+      }
     });
   }
 
@@ -122,15 +143,49 @@ export class MemberService {
     return next;
   }
 
-  async update(id: string, data: Partial<Member>): Promise<void> {
+  async update(
+    id: string,
+    data: Partial<Member>,
+    reason: MemberAuditReason = 'manual'
+  ): Promise<void> {
     const clubId = this.clubService.clubId()!;
-    await updateDoc(doc(this.membersCol(clubId), id), stripUndefined(data) as Record<string, unknown>);
+    const memberRef = doc(this.membersCol(clubId), id);
+    const patch = stripUndefined(data);
+
+    await runTransaction(this.firestore, async (tx) => {
+      const before = await readMember(tx, memberRef);
+      tx.update(memberRef, patch as Record<string, unknown>);
+
+      const changes = this.audit.updateChanges(before, patch);
+      if (changes.length) {
+        const action = changes.some((c) => c.field === 'memberNumber') ? 'renumbered' : 'updated';
+        tx.set(this.audit.newRowRef(clubId), this.audit.draft(before, action, reason, changes));
+      }
+    });
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, reason: MemberAuditReason = 'manual'): Promise<void> {
     const clubId = this.clubService.clubId()!;
-    await deleteDoc(doc(this.membersCol(clubId), id));
+    const memberRef = doc(this.membersCol(clubId), id);
+
+    await runTransaction(this.firestore, async (tx) => {
+      const before = await readMember(tx, memberRef);
+      tx.delete(memberRef);
+      if (before.memberNumber != null) {
+        tx.delete(this.lockDoc(clubId, before.memberNumber));
+      }
+      tx.set(
+        this.audit.newRowRef(clubId),
+        this.audit.draft(before, 'deleted', reason, this.audit.deletedChanges(before))
+      );
+    });
   }
+}
+
+async function readMember(tx: Transaction, ref: DocumentReference): Promise<Member> {
+  const snap = await tx.get(ref);
+  if (!snap.exists()) throw new Error(`Member ${ref.id} no longer exists.`);
+  return { ...(snap.data() as Omit<Member, 'id'>), id: snap.id };
 }
 
 function stripUndefined<T extends object>(obj: T): Partial<T> {

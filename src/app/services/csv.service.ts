@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Member, Due, getDueYear } from '../models/models';
+import { Member, Due, MemberAudit, getDueYear } from '../models/models';
 
 export interface ParsedMember {
   name: string;
@@ -86,6 +86,49 @@ export class CsvService {
     }
 
     return lines.join('\n');
+  }
+
+  /** Triggers a browser download of the full members + dues export. */
+  downloadMembersExport(members: Member[], dues: Due[], prefix = 'members'): void {
+    this.download(this.exportToCsv(members, dues), `${prefix}-${this.toDateStr(new Date())}.csv`);
+  }
+
+  /** One line per field change (rows without changes still get a line) so it opens cleanly in a spreadsheet. */
+  exportAuditToCsv(rows: MemberAudit[]): string {
+    const lines = [
+      [
+        'timestamp', 'action', 'reason', 'member_id', 'member_name',
+        'field', 'from', 'to', 'performed_by', 'batch_id',
+      ].join(','),
+    ];
+    for (const r of rows) {
+      const base = [
+        r.timestamp.toDate().toISOString(),
+        r.action,
+        r.reason,
+        r.memberId,
+        this.esc(r.memberName),
+      ];
+      const tail = [this.esc(r.performedBy.name), r.batchId ?? ''];
+      if (!r.changes.length) {
+        lines.push([...base, '', '', '', ...tail].join(','));
+        continue;
+      }
+      for (const c of r.changes) {
+        lines.push([...base, c.field, this.esc(String(c.from ?? '')), this.esc(String(c.to ?? '')), ...tail].join(','));
+      }
+    }
+    return lines.join('\n');
+  }
+
+  download(csv: string, filename: string): void {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   private memberRow(m: Member, d: Due | null): string {

@@ -211,14 +211,7 @@ export class MemberListComponent {
   // ── CSV Export ──────────────────────────────────────────────────────────────
 
   exportCsv() {
-    const csv = this.csvService.exportToCsv(this.members(), this.dues());
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `members-${this.csvService.toDateStr(new Date())}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    this.csvService.downloadMembersExport(this.members(), this.dues());
   }
 
   // ── CSV Import ──────────────────────────────────────────────────────────────
@@ -262,13 +255,13 @@ export class MemberListComponent {
           notes: pm.notes,
           active: pm.active,
           memberNumber: pm.memberNumber,
-        });
+        }, 'csv-import');
         newMemberIds.set(pm.email?.toLowerCase() ?? pm.name.toLowerCase(), id);
       }
 
       for (const { existing, updated } of preview.membersToUpdate) {
         if (updated.memberNumber != null && updated.memberNumber !== existing.memberNumber) {
-          await this.memberService.updateMemberNumber(existing.id, updated.memberNumber, existing.memberNumber);
+          await this.memberService.updateMemberNumber(existing.id, updated.memberNumber, existing.memberNumber, 'csv-import');
         }
         await this.memberService.update(existing.id, {
           name: updated.name,
@@ -276,7 +269,7 @@ export class MemberListComponent {
           phone: updated.phone,
           notes: updated.notes,
           active: updated.active,
-        });
+        }, 'csv-import');
       }
 
       for (const pd of preview.duesToCreate) {

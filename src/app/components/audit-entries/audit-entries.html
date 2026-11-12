@@ -1,0 +1,126 @@
+@for (day of days(); track day.key) {
+  <section class="day">
+    <h4 class="day-label">{{ day.label }}</h4>
+
+    <div class="entry-list">
+      @for (item of day.items; track item.id) {
+        @if (item.batch; as rows) {
+          <article class="card card--batch" [class.open]="isExpanded(item.id)">
+            <button class="batch-head" (click)="toggle(item.id)">
+              <span class="avatar avatar--batch"><ion-icon name="git-compare-outline"></ion-icon></span>
+              <span class="card-main">
+                <span class="card-top">
+                  <span class="card-title">{{ i18n.t('audit.reason.squash') }}</span>
+                  <span class="card-time">{{ time(item.entry) }}</span>
+                </span>
+                <span class="card-line">
+                  @if (item.deleted) {
+                    <span class="pill pill--deleted">{{ i18n.t('audit.countDeleted', { count: '' + item.deleted }) }}</span>
+                  }
+                  @if (item.renumbered) {
+                    <span class="pill pill--renumbered">{{ i18n.t('audit.countRenumbered', { count: '' + item.renumbered }) }}</span>
+                  }
+                </span>
+                <span class="card-meta">{{ i18n.t('audit.byUser', { name: item.entry.performedBy.name }) }}</span>
+              </span>
+              <ion-icon name="chevron-down-outline" class="chevron"></ion-icon>
+            </button>
+
+            @if (isExpanded(item.id)) {
+              <ul class="batch-rows">
+                @for (r of rows; track r.id) {
+                  <li class="batch-row">
+                    <span class="batch-name">{{ r.memberName }}</span>
+                    @if (r.action === 'renumbered') {
+                      <span class="chips">
+                        <span class="chip">{{ num(numChange(r)?.from) }}</span>
+                        <ion-icon name="arrow-forward-outline"></ion-icon>
+                        <span class="chip chip--accent">{{ num(numChange(r)?.to) }}</span>
+                      </span>
+                    } @else {
+                      <span class="chips">
+                        <span class="chip chip--struck">{{ num(numChange(r)?.from) }}</span>
+                        <span class="chip chip--status-deleted">{{ i18n.t('audit.status.deleted') }}</span>
+                      </span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </article>
+        } @else {
+          <article class="card">
+            <span [class]="'avatar avatar--' + item.entry.action">
+              <ion-icon [name]="actionIcon(item.entry.action)"></ion-icon>
+            </span>
+            <div class="card-main">
+              <div class="card-top">
+                <span class="card-title">
+                  {{ showMember() ? item.entry.memberName : i18n.t('audit.action.' + item.entry.action) }}
+                </span>
+                <span class="card-time">{{ time(item.entry) }}</span>
+              </div>
+
+              <div class="card-line">
+                @if (showMember()) {
+                  <span [class]="'pill pill--' + item.entry.action">{{ i18n.t('audit.action.' + item.entry.action) }}</span>
+                }
+                <span class="chips">
+                  @switch (item.entry.action) {
+                    @case ('renumbered') {
+                      <span class="chip">{{ num(numChange(item.entry)?.from) }}</span>
+                      <ion-icon name="arrow-forward-outline"></ion-icon>
+                      <span class="chip chip--accent">{{ num(numChange(item.entry)?.to) }}</span>
+                    }
+                    @case ('updated') {
+                      <span [class]="'chip chip--status-' + statusChange(item.entry)?.from">
+                        {{ i18n.t('audit.status.' + statusChange(item.entry)?.from) }}
+                      </span>
+                      <ion-icon name="arrow-forward-outline"></ion-icon>
+                      <span [class]="'chip chip--status-' + statusChange(item.entry)?.to">
+                        {{ i18n.t('audit.status.' + statusChange(item.entry)?.to) }}
+                      </span>
+                    }
+                    @case ('created') {
+                      <span class="chip chip--accent">{{ num(numChange(item.entry)?.to) }}</span>
+                      <span [class]="'chip chip--status-' + statusChange(item.entry)?.to">
+                        {{ i18n.t('audit.status.' + statusChange(item.entry)?.to) }}
+                      </span>
+                    }
+                    @case ('deleted') {
+                      <span class="chip chip--struck">{{ num(numChange(item.entry)?.from) }}</span>
+                      <ion-icon name="arrow-forward-outline"></ion-icon>
+                      <span class="chip chip--status-deleted">{{ i18n.t('audit.status.deleted') }}</span>
+                    }
+                  }
+                </span>
+              </div>
+
+              <div class="card-meta">
+                {{ i18n.t('audit.byUser', { name: item.entry.performedBy.name }) }}
+                · {{ i18n.t('audit.reason.' + item.entry.reason) }}
+              </div>
+
+              @if (details(item.entry); as info) {
+                @if (info.length) {
+                  <button class="link-btn" (click)="toggle(item.id)">
+                    {{ isExpanded(item.id) ? i18n.t('audit.hideDetails') : i18n.t('audit.details') }}
+                    <ion-icon [name]="isExpanded(item.id) ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+                  </button>
+                  @if (isExpanded(item.id)) {
+                    <dl class="details">
+                      @for (d of info; track d.label) {
+                        <dt>{{ d.label }}</dt>
+                        <dd>{{ d.value }}</dd>
+                      }
+                    </dl>
+                  }
+                }
+              }
+            </div>
+          </article>
+        }
+      }
+    </div>
+  </section>
+}

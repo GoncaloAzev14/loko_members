@@ -36,7 +36,7 @@
 // Floating actions: add (primary) and a secondary speed dial for CSV / bulk dues
 .fab {
   position: fixed;
-  bottom: calc(64px + var(--safe-bottom) + 1.25rem);
+  bottom: calc(var(--nav-space) + 1rem);
   right: 1.25rem;
   width: 56px;
   height: 56px;
@@ -75,7 +75,7 @@
 // Speed dial: small circular actions that radiate up from the secondary FAB.
 .speed-dial {
   position: fixed;
-  bottom: calc(64px + var(--safe-bottom) + 1.25rem);
+  bottom: calc(var(--nav-space) + 1rem);
   left: 1.25rem;
   z-index: 90;
   pointer-events: none;

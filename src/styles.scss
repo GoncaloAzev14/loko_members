@@ -27,6 +27,16 @@
   --tap: 48px; // minimum comfortable touch target
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  // Floating tab bar: its height, the gap under it, and the space pages/FABs must leave clear.
+  --nav-h: 66px;
+  --nav-gap: 12px;
+  --nav-space: calc(var(--nav-h) + var(--nav-gap) + var(--safe-bottom));
+}
+
+// From tablet width the tab bar becomes a sidebar, so nothing needs to clear a bottom bar.
+@media (min-width: 768px) {
+  :root { --nav-space: 0px; }
 }
 
 html, body {

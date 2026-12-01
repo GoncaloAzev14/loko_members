@@ -1,0 +1,42 @@
+<div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="closed.emit()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ i18n.t('backup.title') }}</h3>
+      <button class="modal-close" (click)="closed.emit()"><ion-icon name="close-outline"></ion-icon></button>
+    </div>
+
+    <div class="modal-body">
+      <p class="hint">{{ i18n.t('backup.hint') }}</p>
+
+      @if (loading()) {
+        <div class="state"><span class="spinner"></span></div>
+      } @else if (error()) {
+        <div class="alert alert--error"><ion-icon name="alert-circle-outline"></ion-icon>{{ i18n.t('backup.listError') }}</div>
+      } @else if (backups().length === 0) {
+        <div class="state">
+          <ion-icon name="folder-open-outline"></ion-icon>
+          <p>{{ i18n.t('backup.empty') }}</p>
+        </div>
+      } @else {
+        <ul class="backups">
+          @for (b of backups(); track b.id) {
+            <li>
+              <span class="avatar avatar--sm"><ion-icon name="document-text-outline"></ion-icon></span>
+              <span class="info">
+                <strong>{{ when(b) }}</strong>
+                <span>{{ i18n.t('backup.meta', { count: '' + b.memberCount, name: b.createdBy.name }) }}</span>
+              </span>
+              <button class="btn btn--soft btn--sm" (click)="download(b)">
+                <ion-icon name="download-outline"></ion-icon>{{ i18n.t('backup.download') }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn--ghost" (click)="closed.emit()">{{ i18n.t('squash.close') }}</button>
+    </div>
+  </div>
+</div>

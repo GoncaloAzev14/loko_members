@@ -9,6 +9,7 @@ import { Member, MemberAudit, Due, getDueYear } from '../../models/models';
 import { Timestamp } from '@angular/fire/firestore';
 import { map } from 'rxjs';
 import { I18nService } from '../../services/i18n.service';
+import { telHref, mailHref } from '../../utils/contact';
 import { MemberAuditService } from '../../services/member-audit.service';
 import { AuditEntriesComponent } from '../../components/audit-entries/audit-entries';
 
@@ -65,6 +66,18 @@ export class MemberDetailComponent implements OnInit {
   addDueError = signal('');
 
   confirmDeleteId = signal<string | null>(null);
+  confirmDeactivate = signal(false);
+
+  owed = computed(() => this.unpaidDues().reduce((sum, d) => sum + d.amount, 0));
+
+  call(m: Member) { return telHref(m.phone); }
+  mail(m: Member) { return mailHref(m.email); }
+  yearOf(due: Due): number { return getDueYear(due); }
+
+  async deactivate() {
+    this.confirmDeactivate.set(false);
+    await this.toggleActive();
+  }
 
   copiedField = signal<'phone' | 'email' | null>(null);
 

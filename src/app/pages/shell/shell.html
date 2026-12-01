@@ -1,45 +1,13 @@
 <div class="app-layout" [class.no-nav]="!clubService.clubId()">
-  <header class="top-bar">
-    @if (clubService.clubId()) {
-      <div class="club-switcher" [class.open]="dropdownOpen()">
-        <button class="club-trigger" (click)="dropdownOpen.update(v => !v)">
-          {{ clubService.club()?.name }}
-          <ion-icon name="chevron-down-outline" class="chevron"></ion-icon>
-        </button>
-        @if (dropdownOpen()) {
-          <div class="club-dropdown">
-            @for (c of clubService.clubs(); track c.id) {
-              <button class="dropdown-item" [class.active]="c.id === clubService.clubId()" (click)="selectClub(c.id)">
-                <span class="item-avatar">{{ c.name.charAt(0).toUpperCase() }}</span>
-                <span class="item-name">{{ c.name }}</span>
-                @if (c.id === clubService.clubId()) {
-                  <ion-icon name="checkmark-outline" class="check-icon"></ion-icon>
-                }
-              </button>
-            }
-            <div class="dropdown-divider"></div>
-            <button class="dropdown-item home-item" (click)="goHome()">
-              <ion-icon name="add-circle-outline" class="item-icon"></ion-icon>
-              <span class="item-name">{{ i18n.t('shell.joinOrCreate') }}</span>
-            </button>
-          </div>
-          <div class="dropdown-backdrop" (click)="dropdownOpen.set(false)"></div>
-        }
-      </div>
-    } @else {
-      <span class="app-name">{{ i18n.t('shell.appName') }}</span>
-    }
-    <button class="sign-out-btn" (click)="auth.signOut()" title="Sign out">
-      <ion-icon name="log-out-outline"></ion-icon>
-    </button>
-  </header>
-
-  <main class="page-content">
-    <router-outlet />
-  </main>
-
   @if (clubService.clubId()) {
     <nav class="bottom-nav">
+      <div class="nav-brand">
+        <img class="crest crest--md" src="crest.png" alt="" />
+        <div class="nav-brand-text">
+          <strong>{{ i18n.t('brand.name') }}</strong>
+          <span>{{ i18n.t('brand.club') }}</span>
+        </div>
+      </div>
       <div class="nav-indicator" [style.transform]="'translate(' + (activeTabIndex() * 100) + '%, 0)'"></div>
       <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
         <ion-icon name="grid-outline" class="inactive-icon"></ion-icon>
@@ -58,4 +26,49 @@
       </a>
     </nav>
   }
+
+  <div class="main-col">
+    <header class="top-bar">
+      <img class="crest crest--sm" src="crest.png" alt="" />
+
+      @if (clubService.clubId()) {
+        <div class="club-switcher" [class.open]="dropdownOpen()">
+          <button class="club-trigger" (click)="dropdownOpen.update(v => !v)">
+            <span class="club-trigger-name">{{ clubService.club()?.name }}</span>
+            <ion-icon name="chevron-down-outline" class="chevron"></ion-icon>
+          </button>
+          @if (dropdownOpen()) {
+            <div class="club-dropdown">
+              @for (c of clubService.clubs(); track c.id) {
+                <button class="dropdown-item" [class.active]="c.id === clubService.clubId()" (click)="selectClub(c.id)">
+                  <span class="avatar avatar--sm">{{ c.name.charAt(0).toUpperCase() }}</span>
+                  <span class="item-name">{{ c.name }}</span>
+                  @if (c.id === clubService.clubId()) {
+                    <ion-icon name="checkmark-outline" class="check-icon"></ion-icon>
+                  }
+                </button>
+              }
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item home-item" (click)="goHome()">
+                <ion-icon name="add-circle-outline" class="item-icon"></ion-icon>
+                <span class="item-name">{{ i18n.t('shell.joinOrCreate') }}</span>
+              </button>
+            </div>
+            <div class="dropdown-backdrop" (click)="dropdownOpen.set(false)"></div>
+          }
+        </div>
+
+        <a class="profile-btn" routerLink="/settings" [title]="i18n.t('shell.settings')">{{ initial() }}</a>
+      } @else {
+        <span class="app-name">{{ i18n.t('brand.name') }}</span>
+        <button class="btn btn--icon btn--sm sign-out" (click)="auth.signOut()" [title]="i18n.t('shell.signOut')">
+          <ion-icon name="log-out-outline"></ion-icon>
+        </button>
+      }
+    </header>
+
+    <main class="page-content">
+      <router-outlet />
+    </main>
+  </div>
 </div>

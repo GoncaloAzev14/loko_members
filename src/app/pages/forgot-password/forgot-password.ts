@@ -3,12 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
+import { LangSwitchComponent } from '../../components/lang-switch/lang-switch';
 
 @Component({
   selector: 'app-forgot-password',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, LangSwitchComponent],
   templateUrl: './forgot-password.html',
-  styleUrl: './forgot-password.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ForgotPasswordComponent {

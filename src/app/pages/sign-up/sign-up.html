@@ -1,45 +1,53 @@
 <div class="auth-screen">
+  <div class="auth-hero">
+    <img class="crest crest--xl" src="crest.png" alt="FC Lokomotiv Gondar" />
+    <h1>{{ i18n.t('brand.name') }}</h1>
+    <p>{{ i18n.t('brand.club') }}</p>
+  </div>
+
   <div class="auth-card">
-    <div class="auth-logo">
-      <ion-icon name="people-circle-outline"></ion-icon>
-    </div>
-    <h1 class="auth-title">{{ i18n.t('signup.title') }}</h1>
+    <h2 class="auth-title">{{ i18n.t('signup.title') }}</h2>
     <p class="auth-subtitle">{{ i18n.t('signup.subtitle') }}</p>
 
     <form (ngSubmit)="onSubmit()" class="auth-form">
-      <div class="form-group">
-        <label>{{ i18n.t('signup.name') }}</label>
-        <input type="text" [(ngModel)]="name" name="name" required [placeholder]="i18n.t('signup.namePlaceholder')" autocomplete="name" />
+      <div class="field">
+        <label for="name">{{ i18n.t('signup.name') }}</label>
+        <input id="name" type="text" [(ngModel)]="name" name="name" required
+          [placeholder]="i18n.t('signup.namePlaceholder')" autocomplete="name" enterkeyhint="next" />
       </div>
 
-      <div class="form-group">
-        <label>{{ i18n.t('login.email') }}</label>
-        <input type="email" [(ngModel)]="email" name="email" required [placeholder]="i18n.t('signup.emailPlaceholder')" autocomplete="email" />
+      <div class="field">
+        <label for="email">{{ i18n.t('login.email') }}</label>
+        <input id="email" type="email" inputmode="email" [(ngModel)]="email" name="email" required
+          [placeholder]="i18n.t('signup.emailPlaceholder')" autocomplete="email" enterkeyhint="next" />
       </div>
 
-      <div class="form-group">
-        <label>{{ i18n.t('login.password') }}</label>
-        <input
-          type="password"
-          [(ngModel)]="password"
-          name="password"
-          required
-          [placeholder]="i18n.t('signup.passwordPlaceholder')"
-          autocomplete="new-password"
-        />
+      <div class="field">
+        <label for="password">{{ i18n.t('login.password') }}</label>
+        <div class="input-wrap">
+          <input id="password" [type]="showPassword() ? 'text' : 'password'" [(ngModel)]="password" name="password" required
+            [placeholder]="i18n.t('signup.passwordPlaceholder')" autocomplete="new-password" enterkeyhint="go" />
+          <button type="button" class="input-action" (click)="showPassword.set(!showPassword())"
+            [title]="showPassword() ? i18n.t('login.hidePassword') : i18n.t('login.showPassword')">
+            <ion-icon [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+          </button>
+        </div>
+        <span class="field-hint">{{ i18n.t('signup.passwordHint') }}</span>
       </div>
 
       @if (error()) {
-        <p class="error-msg">{{ error() }}</p>
+        <div class="alert alert--error" role="alert"><ion-icon name="alert-circle-outline"></ion-icon>{{ error() }}</div>
       }
 
-      <button type="submit" class="btn-primary" [disabled]="loading()">
-        @if (loading()) { <span>{{ i18n.t('signup.submitting') }}</span> } @else { <span>{{ i18n.t('signup.submit') }}</span> }
+      <button type="submit" class="btn btn--primary btn--block" [disabled]="loading() || !name.trim() || !email || !password">
+        @if (loading()) { <span class="spinner"></span> {{ i18n.t('signup.submitting') }} } @else { {{ i18n.t('signup.submit') }} }
       </button>
     </form>
 
-    <p class="auth-footer">
-      <a routerLink="/login">{{ i18n.t('signup.hasAccount') }}</a>
-    </p>
+    <div class="auth-links">
+      <span>{{ i18n.t('signup.hasAccountPrompt') }} <a routerLink="/login">{{ i18n.t('signup.signIn') }}</a></span>
+    </div>
   </div>
+
+  <app-lang-switch />
 </div>

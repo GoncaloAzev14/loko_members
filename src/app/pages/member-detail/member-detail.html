@@ -5,182 +5,227 @@
   </button>
 
   @if (member(); as m) {
-    <div class="member-hero">
-      <div class="avatar">{{ m.name.charAt(0).toUpperCase() }}</div>
-      @if (!editing()) {
-        <div class="hero-info">
-          <div class="hero-title">
-            <h2>{{ m.name }}</h2>
-            <span class="number-badge" [class.number-badge--unassigned]="!m.memberNumber">
-              {{ i18n.t('memberDetail.numberPrefix') }} {{ m.memberNumber ?? '—' }}
-            </span>
-          </div>
-          @if (m.phone) {
-            <span class="hero-sub hero-sub--copyable" (click)="copyToClipboard(m.phone, 'phone')" [title]="i18n.t('memberDetail.copyHint')">
-              <ion-icon [name]="copiedField() === 'phone' ? 'checkmark-outline' : 'call-outline'"></ion-icon>
-              {{ m.phone }}
-            </span>
-          }
-          @if (m.email) {
-            <span class="hero-sub hero-sub--copyable" (click)="copyToClipboard(m.email, 'email')" [title]="i18n.t('memberDetail.copyHint')">
-              <ion-icon [name]="copiedField() === 'email' ? 'checkmark-outline' : 'mail-outline'"></ion-icon>
-              {{ m.email }}
-            </span>
-          }
-          @if (m.notes) { <span class="hero-notes">{{ m.notes }}</span> }
-        </div>
-        <div class="hero-actions">
-          <button class="btn-icon" (click)="startEdit()" [title]="i18n.t('memberDetail.edit')">
-            <ion-icon name="pencil-outline"></ion-icon>
+    <section class="hero card">
+      <span class="avatar avatar--lg" [class.avatar--muted]="!m.active">{{ m.name.charAt(0).toUpperCase() }}</span>
+      <h1>{{ m.name }}</h1>
+      <div class="hero-badges">
+        <span class="badge badge--primary">{{ i18n.t('memberDetail.numberPrefix') }} {{ m.memberNumber ?? '—' }}</span>
+        <span class="badge" [class.badge--success]="m.active">{{ m.active ? i18n.t('memberDetail.statusActive') : i18n.t('members.inactive') }}</span>
+      </div>
+      <p class="hero-since">{{ i18n.t('memberDetail.since', { date: formatDate(m.joinedAt) }) }}</p>
+      @if (m.notes) { <p class="hero-notes">{{ m.notes }}</p> }
+
+      <div class="actions">
+        @if (call(m); as href) {
+          <a class="btn btn--soft" [href]="href"><ion-icon name="call-outline"></ion-icon>{{ i18n.t('contact.call') }}</a>
+        }
+        @if (mail(m); as href) {
+          <a class="btn btn--soft" [href]="href"><ion-icon name="mail-outline"></ion-icon>{{ i18n.t('contact.email') }}</a>
+        }
+        <button class="btn btn--ghost" (click)="startEdit()"><ion-icon name="pencil-outline"></ion-icon>{{ i18n.t('memberDetail.edit') }}</button>
+      </div>
+    </section>
+
+    @if (m.phone || m.email) {
+      <section class="card info">
+        @if (m.phone) {
+          <button class="info-row" (click)="copyToClipboard(m.phone, 'phone')">
+            <ion-icon name="call-outline"></ion-icon>
+            <span>{{ m.phone }}</span>
+            <small>{{ copiedField() === 'phone' ? i18n.t('memberDetail.copied') : i18n.t('memberDetail.copy') }}</small>
           </button>
-          <button class="btn-icon" [class.btn-icon--danger]="m.active" (click)="toggleActive()" [title]="m.active ? i18n.t('memberDetail.deactivate') : i18n.t('memberDetail.reactivate')">
-            <ion-icon [name]="m.active ? 'person-remove-outline' : 'person-add-outline'"></ion-icon>
+        }
+        @if (m.email) {
+          <button class="info-row" (click)="copyToClipboard(m.email, 'email')">
+            <ion-icon name="mail-outline"></ion-icon>
+            <span>{{ m.email }}</span>
+            <small>{{ copiedField() === 'email' ? i18n.t('memberDetail.copied') : i18n.t('memberDetail.copy') }}</small>
           </button>
-        </div>
-      } @else {
-        <div class="edit-form">
-          <div class="form-group">
-            <label>{{ i18n.t('memberDetail.name') }}</label>
-            <input type="text" [(ngModel)]="editName" />
-          </div>
-          <div class="form-group">
-            <label>{{ i18n.t('members.memberNumberLabel') }}</label>
-            <input type="number" min="1" step="1" [(ngModel)]="editMemberNumber" [placeholder]="i18n.t('members.memberNumberPlaceholder')" />
-          </div>
-          <div class="form-group">
-            <label>{{ i18n.t('memberDetail.phone') }}</label>
-            <input type="tel" [(ngModel)]="editPhone" />
-          </div>
-          <div class="form-group">
-            <label>{{ i18n.t('memberDetail.email') }}</label>
-            <input type="email" [(ngModel)]="editEmail" />
-          </div>
-          <div class="form-group">
-            <label>{{ i18n.t('memberDetail.notes') }}</label>
-            <textarea [(ngModel)]="editNotes" rows="2"></textarea>
-          </div>
-          @if (editError()) { <p class="error-msg">{{ editError() }}</p> }
-          <div class="edit-actions">
-            <button class="btn-ghost" (click)="editing.set(false)">{{ i18n.t('memberDetail.cancel') }}</button>
-            <button class="btn-primary" (click)="saveEdit()" [disabled]="editLoading() || !editName.trim()">
-              @if (editLoading()) { {{ i18n.t('memberDetail.saving') }} } @else { {{ i18n.t('memberDetail.save') }} }
-            </button>
-          </div>
-        </div>
-      }
+        }
+      </section>
+    }
+
+    <section class="card status-card">
+      <div class="status-text">
+        <strong>{{ i18n.t('memberDetail.activeMember') }}</strong>
+        <span>{{ m.active ? i18n.t('memberDetail.activeHint') : i18n.t('memberDetail.inactiveHint') }}</span>
+      </div>
+      <button class="switch" [class.on]="m.active" role="switch" [attr.aria-checked]="m.active"
+        (click)="m.active ? confirmDeactivate.set(true) : toggleActive()" [attr.aria-label]="i18n.t('memberDetail.activeMember')">
+        <span></span>
+      </button>
+    </section>
+
+    <div class="summary">
+      <div class="card summary-tile" [class.summary-tile--danger]="owed() > 0">
+        <span class="summary-value">{{ formatCurrency(owed()) }}</span>
+        <span class="summary-label">{{ i18n.t('memberDetail.owed') }}</span>
+      </div>
+      <div class="card summary-tile">
+        <span class="summary-value">{{ paidDues().length }}</span>
+        <span class="summary-label">{{ i18n.t('memberDetail.paidCount') }}</span>
+      </div>
     </div>
 
-    <div class="section">
-      <div class="section-header">
-        <h3>{{ i18n.t('memberDetail.unpaidDues') }} <span class="count">{{ unpaidDues().length }}</span></h3>
-        <button class="btn-add" (click)="openAddDue()">
-          <ion-icon name="add-outline"></ion-icon> {{ i18n.t('memberDetail.addDue') }}
-        </button>
-      </div>
+    <div class="section-head">
+      <h3>{{ i18n.t('memberDetail.unpaidDues') }} <span class="count">{{ unpaidDues().length }}</span></h3>
+      <button class="btn btn--soft btn--sm" (click)="openAddDue()">
+        <ion-icon name="add-outline"></ion-icon>{{ i18n.t('memberDetail.addDue') }}
+      </button>
+    </div>
 
-      @if (unpaidDues().length === 0) {
-        <div class="empty-small">{{ i18n.t('memberDetail.noPendingDues') }}</div>
-      } @else {
-        <div class="due-list">
-          @for (due of unpaidDues(); track due.id) {
-            <div class="due-card" [class.overdue]="isOverdue(due)">
-              <div class="due-info">
-                <span class="due-desc">{{ due.description }}</span>
-                <span class="due-date" [class.overdue]="isOverdue(due)">
-                  <ion-icon [name]="isOverdue(due) ? 'warning-outline' : 'calendar-outline'"></ion-icon>
-                  {{ formatDate(due.dueDate) }}
-                </span>
-              </div>
-              <span class="due-amount">{{ formatCurrency(due.amount) }}</span>
-              <div class="due-actions">
-                <button class="btn-paid" (click)="markPaid(due.id)" [title]="i18n.t('memberDetail.markPaid')">
-                  <ion-icon name="checkmark-outline"></ion-icon>
-                </button>
-                <button class="btn-delete" (click)="confirmDeleteId.set(due.id)" [title]="i18n.t('memberDetail.delete')">
-                  <ion-icon name="trash-outline"></ion-icon>
-                </button>
-              </div>
+    @if (unpaidDues().length === 0) {
+      <div class="card empty-card"><ion-icon name="checkmark-circle-outline"></ion-icon>{{ i18n.t('memberDetail.noPendingDues') }}</div>
+    } @else {
+      <div class="list">
+        @for (due of unpaidDues(); track due.id) {
+          <article class="card due" [class.overdue]="isOverdue(due)">
+            <div class="row-body">
+              <span class="row-title"><span>{{ due.description }}</span></span>
+              <span class="row-sub" [class.late]="isOverdue(due)">
+                <ion-icon [name]="isOverdue(due) ? 'warning-outline' : 'calendar-outline'"></ion-icon>
+                {{ formatDate(due.dueDate) }}
+              </span>
             </div>
-          }
-        </div>
-      }
-    </div>
-
-    <div class="section">
-      <div class="section-header">
-        <h3>{{ i18n.t('memberDetail.paidDues') }} <span class="count">{{ paidDues().length }}</span></h3>
-      </div>
-      @if (paidDues().length === 0) {
-        <div class="empty-small">{{ i18n.t('memberDetail.noPaidDues') }}</div>
-      } @else {
-        <div class="due-list">
-          @for (due of paidDues(); track due.id) {
-            <div class="due-card due-card--paid">
-              <div class="due-info">
-                <span class="due-desc">{{ due.description }}</span>
-                <span class="due-date paid">
-                  <ion-icon name="checkmark-circle-outline"></ion-icon>
-                  {{ i18n.t('memberDetail.paidOn', { date: formatDate(due.paidAt!) }) }}
-                </span>
-              </div>
-              <span class="due-amount paid">{{ formatCurrency(due.amount) }}</span>
-              <div class="due-actions">
-                <button class="btn-icon-sm" (click)="markUnpaid(due.id)" [title]="i18n.t('memberDetail.markUnpaid')">
-                  <ion-icon name="refresh-outline"></ion-icon>
-                </button>
-              </div>
+            <span class="due-amount">{{ formatCurrency(due.amount) }}</span>
+            <div class="due-actions">
+              <button class="btn btn--icon btn--sm paid" (click)="markPaid(due.id)" [title]="i18n.t('memberDetail.markPaid')" [attr.aria-label]="i18n.t('memberDetail.markPaid')">
+                <ion-icon name="checkmark-outline"></ion-icon>
+              </button>
+              <button class="btn btn--icon btn--sm" (click)="confirmDeleteId.set(due.id)" [title]="i18n.t('memberDetail.delete')" [attr.aria-label]="i18n.t('memberDetail.delete')">
+                <ion-icon name="trash-outline"></ion-icon>
+              </button>
             </div>
-          }
-        </div>
-      }
-    </div>
-
-    <div class="section">
-      <div class="section-header">
-        <h3>{{ i18n.t('memberDetail.history') }} <span class="count">{{ history().length }}</span></h3>
+          </article>
+        }
       </div>
-      @if (history().length === 0) {
-        <div class="empty-small">{{ i18n.t('memberDetail.noHistory') }}</div>
-      } @else {
-        <app-audit-entries [entries]="history()" [showMember]="false" />
-      }
+    }
+
+    <div class="section-head">
+      <h3>{{ i18n.t('memberDetail.paidDues') }} <span class="count">{{ paidDues().length }}</span></h3>
     </div>
+    @if (paidDues().length === 0) {
+      <div class="card empty-card">{{ i18n.t('memberDetail.noPaidDues') }}</div>
+    } @else {
+      <div class="list">
+        @for (due of paidDues(); track due.id) {
+          <article class="card due due--paid">
+            <div class="row-body">
+              <span class="row-title"><span>{{ due.description }}</span></span>
+              <span class="row-sub ok">
+                <ion-icon name="checkmark-circle-outline"></ion-icon>
+                {{ i18n.t('memberDetail.paidOn', { date: formatDate(due.paidAt!) }) }}
+              </span>
+            </div>
+            <span class="due-amount ok">{{ formatCurrency(due.amount) }}</span>
+            <div class="due-actions">
+              <button class="btn btn--icon btn--sm" (click)="markUnpaid(due.id)" [title]="i18n.t('memberDetail.markUnpaid')" [attr.aria-label]="i18n.t('memberDetail.markUnpaid')">
+                <ion-icon name="arrow-undo-outline"></ion-icon>
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+
+    <div class="section-head">
+      <h3>{{ i18n.t('memberDetail.history') }} <span class="count">{{ history().length }}</span></h3>
+    </div>
+    @if (history().length === 0) {
+      <div class="card empty-card">{{ i18n.t('memberDetail.noHistory') }}</div>
+    } @else {
+      <app-audit-entries [entries]="history()" [showMember]="false" />
+    }
   } @else {
-    <div class="empty-state">
+    <div class="empty">
       <ion-icon name="person-outline"></ion-icon>
-      <p>{{ i18n.t('memberDetail.notFound') }}</p>
+      <h3>{{ i18n.t('memberDetail.notFound') }}</h3>
+      <button class="btn btn--primary" (click)="goBack()">{{ i18n.t('memberDetail.backToMembers') }}</button>
     </div>
   }
 </div>
+
+@if (editing()) {
+  <div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="editing.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ i18n.t('memberDetail.edit') }}</h3>
+        <button class="modal-close" (click)="editing.set(false)"><ion-icon name="close-outline"></ion-icon></button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>{{ i18n.t('memberDetail.name') }}</label>
+          <input type="text" [(ngModel)]="editName" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label>{{ i18n.t('members.memberNumberLabel') }}</label>
+          <input type="number" inputmode="numeric" min="1" step="1" [(ngModel)]="editMemberNumber" [placeholder]="i18n.t('members.memberNumberPlaceholder')" />
+        </div>
+        <div class="field">
+          <label>{{ i18n.t('memberDetail.phone') }}</label>
+          <input type="tel" [(ngModel)]="editPhone" />
+        </div>
+        <div class="field">
+          <label>{{ i18n.t('memberDetail.email') }}</label>
+          <input type="email" inputmode="email" [(ngModel)]="editEmail" />
+        </div>
+        <div class="field">
+          <label>{{ i18n.t('memberDetail.notes') }}</label>
+          <textarea [(ngModel)]="editNotes" rows="3"></textarea>
+        </div>
+        @if (editError()) { <div class="alert alert--error"><ion-icon name="alert-circle-outline"></ion-icon>{{ editError() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn--ghost" (click)="editing.set(false)">{{ i18n.t('memberDetail.cancel') }}</button>
+        <button class="btn btn--primary" (click)="saveEdit()" [disabled]="editLoading() || !editName.trim()">
+          @if (editLoading()) { <span class="spinner"></span> {{ i18n.t('memberDetail.saving') }} } @else { {{ i18n.t('memberDetail.save') }} }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmDeactivate()) {
+  <div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="confirmDeactivate.set(false)">
+    <div class="modal modal--sm" (click)="$event.stopPropagation()">
+      <div class="modal-header"><h3>{{ i18n.t('memberDetail.deactivateTitle') }}</h3></div>
+      <div class="modal-body">
+        <p class="modal-text">{{ i18n.t('memberDetail.deactivateConfirm') }}</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn--ghost" (click)="confirmDeactivate.set(false)">{{ i18n.t('memberDetail.cancel') }}</button>
+        <button class="btn btn--danger" (click)="deactivate()">{{ i18n.t('memberDetail.deactivate') }}</button>
+      </div>
+    </div>
+  </div>
+}
 
 @if (showAddDue()) {
   <div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="showAddDue.set(false)">
     <div class="modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <h3>{{ i18n.t('memberDetail.addDueTitle') }}</h3>
-        <button class="modal-close" (click)="showAddDue.set(false)">
-          <ion-icon name="close-outline"></ion-icon>
-        </button>
+        <button class="modal-close" (click)="showAddDue.set(false)"><ion-icon name="close-outline"></ion-icon></button>
       </div>
       <div class="modal-body">
-        <div class="form-group">
+        <div class="field">
           <label>{{ i18n.t('memberDetail.descLabel') }}</label>
           <input type="text" [(ngModel)]="dueDesc" [placeholder]="i18n.t('memberDetail.descPlaceholder')" />
         </div>
-        <div class="form-group">
+        <div class="field">
           <label>{{ i18n.t('memberDetail.amountLabel') }}</label>
-          <input type="number" [(ngModel)]="dueAmount" [placeholder]="i18n.t('memberDetail.amountPlaceholder')" min="0" step="0.01" />
+          <input type="number" inputmode="decimal" [(ngModel)]="dueAmount" [placeholder]="i18n.t('memberDetail.amountPlaceholder')" min="0" step="0.01" />
         </div>
-        <div class="form-group">
+        <div class="field">
           <label>{{ i18n.t('memberDetail.yearLabel') }}</label>
-          <input type="number" [(ngModel)]="dueYear" />
+          <input type="number" inputmode="numeric" [(ngModel)]="dueYear" />
         </div>
-        @if (addDueError()) { <p class="error-msg">{{ addDueError() }}</p> }
+        @if (addDueError()) { <div class="alert alert--error"><ion-icon name="alert-circle-outline"></ion-icon>{{ addDueError() }}</div> }
       </div>
       <div class="modal-footer">
-        <button class="btn-ghost" (click)="showAddDue.set(false)">{{ i18n.t('memberDetail.cancel') }}</button>
-        <button class="btn-primary" (click)="addDue()" [disabled]="addDueLoading()">
-          @if (addDueLoading()) { {{ i18n.t('memberDetail.adding') }} } @else { {{ i18n.t('memberDetail.addDueBtn') }} }
+        <button class="btn btn--ghost" (click)="showAddDue.set(false)">{{ i18n.t('memberDetail.cancel') }}</button>
+        <button class="btn btn--primary" (click)="addDue()" [disabled]="addDueLoading()">
+          @if (addDueLoading()) { <span class="spinner"></span> {{ i18n.t('memberDetail.adding') }} } @else { {{ i18n.t('memberDetail.addDueBtn') }} }
         </button>
       </div>
     </div>
@@ -190,15 +235,13 @@
 @if (confirmDeleteId()) {
   <div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="confirmDeleteId.set(null)">
     <div class="modal modal--sm" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3>{{ i18n.t('memberDetail.deleteDueTitle') }}</h3>
-      </div>
+      <div class="modal-header"><h3>{{ i18n.t('memberDetail.deleteDueTitle') }}</h3></div>
       <div class="modal-body">
-        <p style="color: var(--text-secondary); margin: 0;">{{ i18n.t('memberDetail.deleteDueConfirm') }}</p>
+        <p class="modal-text">{{ i18n.t('memberDetail.deleteDueConfirm') }}</p>
       </div>
       <div class="modal-footer">
-        <button class="btn-ghost" (click)="confirmDeleteId.set(null)">{{ i18n.t('memberDetail.cancel') }}</button>
-        <button class="btn-danger" (click)="deleteDue(confirmDeleteId()!)">{{ i18n.t('memberDetail.confirmDelete') }}</button>
+        <button class="btn btn--ghost" (click)="confirmDeleteId.set(null)">{{ i18n.t('memberDetail.cancel') }}</button>
+        <button class="btn btn--danger" (click)="deleteDue(confirmDeleteId()!)">{{ i18n.t('memberDetail.confirmDelete') }}</button>
       </div>
     </div>
   </div>

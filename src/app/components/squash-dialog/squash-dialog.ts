@@ -4,7 +4,8 @@ import { Due, Member } from '../../models/models';
 import { I18nService } from '../../services/i18n.service';
 import { MemberService } from '../../services/member.service';
 import { DuesService } from '../../services/dues.service';
-import { CsvService } from '../../services/csv.service';
+import { MemberBackupService } from '../../services/member-backup.service';
+import { ToastService } from '../../services/toast.service';
 import {
   MemberSquashService,
   SquashPlan,
@@ -23,7 +24,8 @@ export class SquashDialogComponent implements OnInit {
   i18n = inject(I18nService);
   private memberService = inject(MemberService);
   private duesService = inject(DuesService);
-  private csvService = inject(CsvService);
+  private backupService = inject(MemberBackupService);
+  private toast = inject(ToastService);
   private squashService = inject(MemberSquashService);
 
   closed = output<void>();
@@ -34,6 +36,8 @@ export class SquashDialogComponent implements OnInit {
   squashPlan = signal<SquashPlan | null>(null);
   squashLoading = signal(false);
   squashRunning = signal(false);
+  /** 'backup' while the safety copy is being saved, then 'squash'. */
+  squashPhase = signal<'backup' | 'squash'>('backup');
   squashError = signal('');
   squashResult = signal<SquashResult | null>(null);
 
@@ -65,13 +69,19 @@ export class SquashDialogComponent implements OnInit {
     this.squashRunning.set(true);
     this.squashError.set('');
     try {
-      // Safety net: everything is saved to a file before anything is deleted or renumbered.
-      this.csvService.downloadMembersExport(this.members(), this.dues(), 'members-before-squash');
+      // Safety net: a full copy is stored first; if that fails nothing is touched.
+      this.squashPhase.set('backup');
+      const count = await this.backupService.create(this.members(), this.dues());
+      this.toast.show(this.i18n.t('backup.saved', { count: '' + count }));
+
+      this.squashPhase.set('squash');
       this.squashResult.set(await this.squashService.execute(plan));
       this.squashPlan.set(null);
     } catch (err) {
       console.error('[SquashDialog] squash failed:', err);
-      this.squashError.set(this.squashErrorMessage(err));
+      this.squashError.set(
+        this.squashPhase() === 'backup' ? this.i18n.t('backup.error') : this.squashErrorMessage(err)
+      );
     } finally {
       this.squashRunning.set(false);
     }

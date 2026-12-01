@@ -10,13 +10,13 @@
       <h2>{{ i18n.t('audit.title') }}</h2>
       <p>{{ i18n.t('audit.records', { count: '' + filtered().length }) }}</p>
     </div>
-    <button class="icon-btn" (click)="exportCsv()" [disabled]="filtered().length === 0" [title]="i18n.t('csv.export')">
+    <button class="btn btn--icon" (click)="exportCsv()" [disabled]="filtered().length === 0" [title]="i18n.t('csv.export')">
       <ion-icon name="download-outline"></ion-icon>
     </button>
   </header>
 
   <div class="toolbar">
-    <div class="search-wrap">
+    <div class="search">
       <ion-icon name="search-outline"></ion-icon>
       <input
         type="search"
@@ -26,7 +26,7 @@
       />
     </div>
 
-    <div class="chips">
+    <div class="chips filters">
       <button class="chip" [class.active]="action() === 'all'" (click)="action.set('all')">
         {{ i18n.t('audit.allActions') }}
       </button>
@@ -55,9 +55,10 @@
   </div>
 
   @if (filtered().length === 0) {
-    <div class="empty-state">
+    <div class="empty">
       <ion-icon name="document-text-outline"></ion-icon>
-      <p>{{ i18n.t('audit.empty') }}</p>
+      <h3>{{ i18n.t('audit.empty') }}</h3>
+      <p>{{ i18n.t('audit.emptyHint') }}</p>
     </div>
   } @else {
     <app-audit-entries [entries]="filtered()" />

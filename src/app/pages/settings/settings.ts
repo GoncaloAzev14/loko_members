@@ -1,4 +1,6 @@
 import { Component, inject, signal, computed, OnInit, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { LangSwitchComponent } from '../../components/lang-switch/lang-switch';
+import { BackupsDialogComponent } from '../../components/backups-dialog/backups-dialog';
 import { SquashDialogComponent } from '../../components/squash-dialog/squash-dialog';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -11,7 +13,7 @@ import { MemberService } from '../../services/member.service';
 
 @Component({
   selector: 'app-settings',
-  imports: [FormsModule, SquashDialogComponent],
+  imports: [FormsModule, SquashDialogComponent, BackupsDialogComponent, LangSwitchComponent],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -25,6 +27,7 @@ export class SettingsComponent implements OnInit {
 
   private members = toSignal(this.memberService.getAll(), { initialValue: [] as Member[] });
   showSquash = signal(false);
+  showBackups = signal(false);
 
   managers = signal<Manager[]>([]);
   editingName = signal(false);
@@ -35,6 +38,7 @@ export class SettingsComponent implements OnInit {
   confirmPromoteUid = signal<string | null>(null);
   codeVisible = signal(false);
   regenerating = signal(false);
+  codeCopied = signal(false);
 
   async ngOnInit() {
     this.managers.set(await this.clubService.getManagers());
@@ -83,7 +87,10 @@ export class SettingsComponent implements OnInit {
 
   copyCode() {
     const code = this.clubService.club()?.inviteCode;
-    if (code) navigator.clipboard.writeText(code);
+    if (!code) return;
+    navigator.clipboard.writeText(code);
+    this.codeCopied.set(true);
+    setTimeout(() => this.codeCopied.set(false), 1500);
   }
 
   openAudit() {

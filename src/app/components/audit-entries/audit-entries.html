@@ -10,7 +10,7 @@
               <span class="avatar avatar--batch"><ion-icon name="git-compare-outline"></ion-icon></span>
               <span class="card-main">
                 <span class="card-top">
-                  <span class="card-title">{{ i18n.t('audit.reason.squash') }}</span>
+                  <span class="card-title">{{ i18n.t('audit.batchTitle') }}</span>
                   <span class="card-time">{{ time(item.entry) }}</span>
                 </span>
                 <span class="card-line">
@@ -32,15 +32,15 @@
                   <li class="batch-row">
                     <span class="batch-name">{{ r.memberName }}</span>
                     @if (r.action === 'renumbered') {
-                      <span class="chips">
-                        <span class="chip">{{ num(numChange(r)?.from) }}</span>
+                      <span class="tags">
+                        <span class="tag">{{ num(numChange(r)?.from) }}</span>
                         <ion-icon name="arrow-forward-outline"></ion-icon>
-                        <span class="chip chip--accent">{{ num(numChange(r)?.to) }}</span>
+                        <span class="tag tag--accent">{{ num(numChange(r)?.to) }}</span>
                       </span>
                     } @else {
-                      <span class="chips">
-                        <span class="chip chip--struck">{{ num(numChange(r)?.from) }}</span>
-                        <span class="chip chip--status-deleted">{{ i18n.t('audit.status.deleted') }}</span>
+                      <span class="tags">
+                        <span class="tag tag--struck">{{ num(numChange(r)?.from) }}</span>
+                        <span class="tag tag--status-deleted">{{ i18n.t('audit.status.deleted') }}</span>
                       </span>
                     }
                   </li>
@@ -65,32 +65,32 @@
                 @if (showMember()) {
                   <span [class]="'pill pill--' + item.entry.action">{{ i18n.t('audit.action.' + item.entry.action) }}</span>
                 }
-                <span class="chips">
+                <span class="tags">
                   @switch (item.entry.action) {
                     @case ('renumbered') {
-                      <span class="chip">{{ num(numChange(item.entry)?.from) }}</span>
+                      <span class="tag">{{ num(numChange(item.entry)?.from) }}</span>
                       <ion-icon name="arrow-forward-outline"></ion-icon>
-                      <span class="chip chip--accent">{{ num(numChange(item.entry)?.to) }}</span>
+                      <span class="tag tag--accent">{{ num(numChange(item.entry)?.to) }}</span>
                     }
                     @case ('updated') {
-                      <span [class]="'chip chip--status-' + statusChange(item.entry)?.from">
+                      <span [class]="'tag tag--status-' + statusChange(item.entry)?.from">
                         {{ i18n.t('audit.status.' + statusChange(item.entry)?.from) }}
                       </span>
                       <ion-icon name="arrow-forward-outline"></ion-icon>
-                      <span [class]="'chip chip--status-' + statusChange(item.entry)?.to">
+                      <span [class]="'tag tag--status-' + statusChange(item.entry)?.to">
                         {{ i18n.t('audit.status.' + statusChange(item.entry)?.to) }}
                       </span>
                     }
                     @case ('created') {
-                      <span class="chip chip--accent">{{ num(numChange(item.entry)?.to) }}</span>
-                      <span [class]="'chip chip--status-' + statusChange(item.entry)?.to">
+                      <span class="tag tag--accent">{{ num(numChange(item.entry)?.to) }}</span>
+                      <span [class]="'tag tag--status-' + statusChange(item.entry)?.to">
                         {{ i18n.t('audit.status.' + statusChange(item.entry)?.to) }}
                       </span>
                     }
                     @case ('deleted') {
-                      <span class="chip chip--struck">{{ num(numChange(item.entry)?.from) }}</span>
+                      <span class="tag tag--struck">{{ num(numChange(item.entry)?.from) }}</span>
                       <ion-icon name="arrow-forward-outline"></ion-icon>
-                      <span class="chip chip--status-deleted">{{ i18n.t('audit.status.deleted') }}</span>
+                      <span class="tag tag--status-deleted">{{ i18n.t('audit.status.deleted') }}</span>
                     }
                   }
                 </span>

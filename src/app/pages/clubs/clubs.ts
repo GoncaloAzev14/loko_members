@@ -28,6 +28,11 @@ export class ClubsComponent implements OnInit {
   error = signal('');
   loading = signal(false);
 
+  openMode(mode: 'create' | 'join') {
+    this.error.set('');
+    this.mode.set(mode);
+  }
+
   async enterClub(clubId: string) {
     if (clubId !== this.clubService.clubId()) {
       await this.clubService.switchClub(clubId);
@@ -57,7 +62,7 @@ export class ClubsComponent implements OnInit {
     this.error.set('');
     this.loading.set(true);
     try {
-      const ok = await this.clubService.joinClub(this.inviteCode.trim());
+      const ok = await this.clubService.joinClub(this.inviteCode.trim().toUpperCase());
       if (ok) {
         this.inviteCode = '';
         this.mode.set('list');

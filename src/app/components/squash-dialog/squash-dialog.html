@@ -10,7 +10,7 @@
       </button>
     </div>
 
-    <div class="modal-body modal-body--scroll">
+    <div class="modal-body">
       @if (squashLoading()) {
         <div class="squash-state"><span class="spinner"></span> {{ i18n.t('squash.loading') }}</div>
       }
@@ -87,30 +87,27 @@
           }
 
           @if (plan.tooLarge) {
-            <p class="error-msg">{{ i18n.t('squash.errorTooLarge') }}</p>
+            <div class="alert alert--error"><ion-icon name="alert-circle-outline"></ion-icon>{{ i18n.t('squash.errorTooLarge') }}</div>
           } @else {
-            <div class="warning-box">
-              <ion-icon name="warning-outline"></ion-icon>
-              <span>{{ i18n.t('squash.warning') }}</span>
-            </div>
+            <div class="alert alert--warning"><ion-icon name="warning-outline"></ion-icon><span>{{ i18n.t('squash.warning') }}</span></div>
           }
         }
       }
 
-      @if (squashError()) { <p class="error-msg">{{ squashError() }}</p> }
+      @if (squashError()) { <div class="alert alert--error"><ion-icon name="alert-circle-outline"></ion-icon>{{ squashError() }}</div> }
     </div>
 
     <div class="modal-footer">
-      <button class="btn-ghost" (click)="close()" [disabled]="squashRunning()">
+      <button class="btn btn--ghost" (click)="close()" [disabled]="squashRunning()">
         {{ squashResult() ? i18n.t('squash.close') : i18n.t('settings.cancel') }}
       </button>
       @if (!squashResult() && squashHasChanges) {
         <button
-          class="btn-danger"
+          class="btn btn--danger"
           (click)="confirmSquash()"
           [disabled]="squashRunning() || squashLoading() || !!squashPlan()?.tooLarge"
         >
-          @if (squashRunning()) { {{ i18n.t('squash.running') }} } @else { {{ i18n.t('squash.confirm') }} }
+          @if (squashRunning()) { <span class="spinner"></span> {{ squashPhase() === 'backup' ? i18n.t('backup.saving') : i18n.t('squash.running') }} } @else { {{ i18n.t('squash.confirm') }} }
         </button>
       }
     </div>

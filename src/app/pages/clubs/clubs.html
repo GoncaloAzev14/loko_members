@@ -1,85 +1,94 @@
 <div class="page">
-  <div class="page-header">
-    <h2>{{ i18n.t('clubs.title') }}</h2>
+  @if (clubService.clubs().length > 0) {
+    <header class="page-header">
+      <h1>{{ i18n.t('clubs.title') }}</h1>
+      <p>{{ i18n.t('clubs.subtitle') }}</p>
+    </header>
+
+    <div class="list">
+      @for (c of clubService.clubs(); track c.id) {
+        <button class="card row club" [class.current]="c.id === clubService.clubId()" (click)="enterClub(c.id)">
+          <span class="avatar">{{ c.name.charAt(0).toUpperCase() }}</span>
+          <span class="row-body">
+            <span class="row-title"><span>{{ c.name }}</span></span>
+            @if (c.id === clubService.clubId()) { <span class="row-sub current-label">{{ i18n.t('clubs.currentClub') }}</span> }
+          </span>
+          <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+        </button>
+      }
+    </div>
+
+    <div class="section-head"><h3>{{ i18n.t('clubs.addClub') }}</h3></div>
+  } @else {
+    <div class="welcome">
+      <img class="crest crest--xl" src="crest.png" alt="" />
+      <h1>{{ i18n.t('join.welcome') }}</h1>
+      <p>{{ i18n.t('clubs.noClubs') }}</p>
+    </div>
+  }
+
+  <div class="list">
+    <button class="card row option" (click)="openMode('create')">
+      <span class="avatar"><ion-icon name="add-circle-outline"></ion-icon></span>
+      <span class="row-body">
+        <span class="row-title"><span>{{ i18n.t('join.createOption') }}</span></span>
+        <span class="row-sub wrap">{{ i18n.t('join.createOptionSub') }}</span>
+      </span>
+      <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+    </button>
+    <button class="card row option" (click)="openMode('join')">
+      <span class="avatar"><ion-icon name="enter-outline"></ion-icon></span>
+      <span class="row-body">
+        <span class="row-title"><span>{{ i18n.t('join.joinOption') }}</span></span>
+        <span class="row-sub wrap">{{ i18n.t('join.joinOptionSub') }}</span>
+      </span>
+      <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+    </button>
   </div>
-
-  @if (mode() === 'list') {
-    @if (clubService.clubs().length > 0) {
-      <div class="club-list">
-        @for (c of clubService.clubs(); track c.id) {
-          <button
-            class="club-card"
-            [class.active]="c.id === clubService.clubId()"
-            (click)="enterClub(c.id)"
-          >
-            <div class="club-avatar">{{ c.name.charAt(0).toUpperCase() }}</div>
-            <div class="club-info">
-              @if (c.id === clubService.clubId()) {
-                <div class="club-hint">{{ i18n.t('clubs.currentClub') }}</div>
-              }
-              <div class="club-name">{{ c.name }}</div>
-            </div>
-            <ion-icon name="chevron-forward-outline" class="enter-chevron"></ion-icon>
-          </button>
-        }
-      </div>
-
-      <p class="switch-label">{{ i18n.t('clubs.addClub') }}</p>
-    }
-
-    <div class="option-cards">
-      <button class="option-card" (click)="mode.set('create')">
-        <ion-icon name="add-circle-outline" class="option-icon"></ion-icon>
-        <div class="option-text">
-          <span class="option-title">{{ i18n.t('join.createOption') }}</span>
-          <span class="option-sub">{{ i18n.t('join.createOptionSub') }}</span>
-        </div>
-        <ion-icon name="chevron-forward-outline" class="card-chevron"></ion-icon>
-      </button>
-      <button class="option-card" (click)="mode.set('join')">
-        <ion-icon name="enter-outline" class="option-icon"></ion-icon>
-        <div class="option-text">
-          <span class="option-title">{{ i18n.t('join.joinOption') }}</span>
-          <span class="option-sub">{{ i18n.t('join.joinOptionSub') }}</span>
-        </div>
-        <ion-icon name="chevron-forward-outline" class="card-chevron"></ion-icon>
-      </button>
-    </div>
-  }
-
-  @if (mode() === 'create') {
-    <div class="form-card">
-      <button class="back-btn" (click)="mode.set('list')">
-        <ion-icon name="arrow-back-outline"></ion-icon>
-        {{ i18n.t('join.back') }}
-      </button>
-      <h3 class="form-title">{{ i18n.t('join.createTitle') }}</h3>
-      <div class="form-group">
-        <label>{{ i18n.t('join.clubName') }}</label>
-        <input type="text" [(ngModel)]="clubName" [placeholder]="i18n.t('join.clubNamePlaceholder')" />
-      </div>
-      @if (error()) { <p class="error-msg">{{ error() }}</p> }
-      <button class="btn-primary-full" (click)="createClub()" [disabled]="loading() || !clubName.trim()">
-        @if (loading()) { {{ i18n.t('join.creating') }} } @else { {{ i18n.t('join.createBtn') }} }
-      </button>
-    </div>
-  }
-
-  @if (mode() === 'join') {
-    <div class="form-card">
-      <button class="back-btn" (click)="mode.set('list')">
-        <ion-icon name="arrow-back-outline"></ion-icon>
-        {{ i18n.t('join.back') }}
-      </button>
-      <h3 class="form-title">{{ i18n.t('join.joinTitle') }}</h3>
-      <div class="form-group">
-        <label>{{ i18n.t('join.inviteCode') }}</label>
-        <input type="text" [(ngModel)]="inviteCode" [placeholder]="i18n.t('join.inviteCodePlaceholder')" autocomplete="off" />
-      </div>
-      @if (error()) { <p class="error-msg">{{ error() }}</p> }
-      <button class="btn-primary-full" (click)="joinClub()" [disabled]="loading() || !inviteCode.trim()">
-        @if (loading()) { {{ i18n.t('join.joining') }} } @else { {{ i18n.t('join.joinBtn') }} }
-      </button>
-    </div>
-  }
 </div>
+
+@if (mode() === 'create') {
+  <div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="mode.set('list')">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ i18n.t('join.createTitle') }}</h3>
+        <button class="modal-close" (click)="mode.set('list')"><ion-icon name="close-outline"></ion-icon></button>
+      </div>
+      <form class="modal-body" (ngSubmit)="createClub()">
+        <p class="modal-text">{{ i18n.t('join.createSubtitle') }}</p>
+        <div class="field">
+          <label for="clubName">{{ i18n.t('join.clubName') }}</label>
+          <input id="clubName" name="clubName" type="text" [(ngModel)]="clubName" [placeholder]="i18n.t('join.clubNamePlaceholder')" autocomplete="off" />
+        </div>
+        @if (error()) { <div class="alert alert--error"><ion-icon name="alert-circle-outline"></ion-icon>{{ error() }}</div> }
+        <button type="submit" class="btn btn--primary btn--block" [disabled]="loading() || !clubName.trim()">
+          @if (loading()) { <span class="spinner"></span> {{ i18n.t('join.creating') }} } @else { {{ i18n.t('join.createBtn') }} }
+        </button>
+      </form>
+    </div>
+  </div>
+}
+
+@if (mode() === 'join') {
+  <div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="mode.set('list')">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ i18n.t('join.joinTitle') }}</h3>
+        <button class="modal-close" (click)="mode.set('list')"><ion-icon name="close-outline"></ion-icon></button>
+      </div>
+      <form class="modal-body" (ngSubmit)="joinClub()">
+        <p class="modal-text">{{ i18n.t('join.joinSubtitle') }}</p>
+        <div class="field">
+          <label for="inviteCode">{{ i18n.t('join.inviteCode') }}</label>
+          <input id="inviteCode" name="inviteCode" class="code-input" type="text" [(ngModel)]="inviteCode" maxlength="6"
+            [placeholder]="i18n.t('join.inviteCodePlaceholder')" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <span class="field-hint">{{ i18n.t('join.inviteCodeHint') }}</span>
+        </div>
+        @if (error()) { <div class="alert alert--error"><ion-icon name="alert-circle-outline"></ion-icon>{{ error() }}</div> }
+        <button type="submit" class="btn btn--primary btn--block" [disabled]="loading() || !inviteCode.trim()">
+          @if (loading()) { <span class="spinner"></span> {{ i18n.t('join.joining') }} } @else { {{ i18n.t('join.joinBtn') }} }
+        </button>
+      </form>
+    </div>
+  </div>
+}

@@ -9,6 +9,7 @@ import { ClubService } from '../../services/club.service';
 import { CsvService, ImportPreview } from '../../services/csv.service';
 import { Member, Due, getDueYear } from '../../models/models';
 import { I18nService } from '../../services/i18n.service';
+import { telHref, mailHref } from '../../utils/contact';
 
 type MemberFilter = 'all' | 'active' | 'inactive' | 'unpaid' | 'paid';
 
@@ -34,6 +35,7 @@ export class MemberListComponent {
   filter = signal<MemberFilter>(this.initialFilter());
   readonly statusFilterOptions: MemberFilter[] = ['all', 'active', 'inactive'];
   readonly duesFilterOptions: MemberFilter[] = ['unpaid', 'paid'];
+  sortBy = signal<'name' | 'number'>('name');
   showAddModal = signal(false);
   showMoreActions = signal(false);
 
@@ -88,8 +90,16 @@ export class MemberListComponent {
         const matchSearch = !q || m.name.toLowerCase().includes(q);
         return matchFilter && matchSearch;
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) =>
+        this.sortBy() === 'number'
+          // Members without a number go last
+          ? (a.memberNumber ?? Infinity) - (b.memberNumber ?? Infinity) || a.name.localeCompare(b.name)
+          : a.name.localeCompare(b.name)
+      );
   });
+
+  call(m: Member) { return telHref(m.phone); }
+  mail(m: Member) { return mailHref(m.email); }
 
   pendingDuesCount(memberId: string): number {
     return this.dues().filter((d) => d.memberId === memberId && !d.paid).length;

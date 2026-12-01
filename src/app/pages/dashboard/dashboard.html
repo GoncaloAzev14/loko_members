@@ -1,78 +1,113 @@
 <div class="page">
-  <div class="stats-grid">
-    <a [routerLink]="['/members']" [queryParams]="{ filter: 'active' }" class="stat-card stat-card--link">
-      <ion-icon name="people-outline"></ion-icon>
-      <div class="stat-body">
-        <span class="stat-value">{{ activeMembers().length }}</span>
-        <span class="stat-label">{{ i18n.t('dashboard.activeMembers') }}</span>
-      </div>
-    </a>
+  <header class="hello">
+    <span class="hello-date">{{ today() }}</span>
+    <h1>{{ greeting() }}@if (firstName()) {, {{ firstName() }}}</h1>
+  </header>
 
-    <div class="stat-card stat-card--warn">
-      <ion-icon name="receipt-outline"></ion-icon>
-      <div class="stat-body">
-        <span class="stat-value">{{ unpaidDues().length }}</span>
-        <span class="stat-label">{{ i18n.t('dashboard.unpaidDues') }}</span>
-      </div>
+  <section class="card overview">
+    <div class="overview-head">
+      <span class="overview-label">{{ i18n.t('dashboard.yearDues', { year: '' + year }) }}</span>
+      @if (yearOverview().total > 0) {
+        <span class="badge" [class.badge--success]="yearOverview().pct === 100" [class.badge--primary]="yearOverview().pct < 100">
+          {{ yearOverview().pct }}%
+        </span>
+      }
     </div>
 
-    <div class="stat-card stat-card--danger">
-      <ion-icon name="cash-outline"></ion-icon>
-      <div class="stat-body">
-        <span class="stat-value">{{ formatCurrency(totalUnpaid()) }}</span>
-        <span class="stat-label">{{ i18n.t('dashboard.totalOwed') }}</span>
+    @if (yearOverview().total > 0) {
+      <div class="overview-amount">
+        <strong>{{ formatCurrency(yearOverview().paid) }}</strong>
+        <span>{{ i18n.t('dashboard.collectedOf', { total: formatCurrency(yearOverview().total) }) }}</span>
       </div>
+      <div class="progress" role="progressbar" [attr.aria-valuenow]="yearOverview().pct" aria-valuemin="0" aria-valuemax="100">
+        <span [style.width.%]="yearOverview().pct"></span>
+      </div>
+    } @else {
+      <p class="overview-empty">{{ i18n.t('dashboard.noYearDues') }}</p>
+    }
+  </section>
+
+  <div class="stats">
+    <a [routerLink]="['/members']" [queryParams]="{ filter: 'active' }" class="card stat">
+      <ion-icon name="people-outline"></ion-icon>
+      <span class="stat-value">{{ activeMembers().length }}</span>
+      <span class="stat-label">{{ i18n.t('dashboard.activeMembers') }}</span>
+    </a>
+    <div class="card stat stat--warn">
+      <ion-icon name="receipt-outline"></ion-icon>
+      <span class="stat-value">{{ unpaidDues().length }}</span>
+      <span class="stat-label">{{ i18n.t('dashboard.unpaidDues') }}</span>
+    </div>
+    <div class="card stat stat--danger">
+      <ion-icon name="cash-outline"></ion-icon>
+      <span class="stat-value">{{ formatCompact(totalUnpaid()) }}</span>
+      <span class="stat-label">{{ i18n.t('dashboard.totalOwed') }}</span>
     </div>
   </div>
 
-  <div class="section">
-    <div class="search-bar">
+  <div class="section-head">
+    <h3>{{ i18n.t('dashboard.debtors') }} <span class="count">{{ debtors().length }}</span></h3>
+  </div>
+
+  @if (debtors().length > 0) {
+    <div class="search">
       <ion-icon name="search-outline"></ion-icon>
       <input
-        type="text"
+        type="search"
         [placeholder]="i18n.t('dashboard.searchDebtors')"
         [ngModel]="searchQuery()"
         (ngModelChange)="searchQuery.set($event)"
       />
     </div>
 
-    <div class="sort-tabs">
-      <button class="sort-tab" [class.active]="sortMode() === 'recent'" (click)="sortMode.set('recent')">
-        {{ i18n.t('dashboard.sortRecent') }}
-      </button>
-      <button class="sort-tab" [class.active]="sortMode() === 'old'" (click)="sortMode.set('old')">
-        {{ i18n.t('dashboard.sortOld') }}
-      </button>
-      <button class="sort-tab" [class.active]="sortMode() === 'name'" (click)="sortMode.set('name')">
-        {{ i18n.t('dashboard.sortName') }}
-      </button>
+    <div class="segmented sort">
+      <button [class.active]="sortMode() === 'recent'" (click)="sortMode.set('recent')">{{ i18n.t('dashboard.sortRecent') }}</button>
+      <button [class.active]="sortMode() === 'old'" (click)="sortMode.set('old')">{{ i18n.t('dashboard.sortOld') }}</button>
+      <button [class.active]="sortMode() === 'name'" (click)="sortMode.set('name')">{{ i18n.t('dashboard.sortName') }}</button>
     </div>
+  }
 
-    @if (filteredDebtors().length === 0) {
-      <div class="empty-state">
-        <ion-icon name="checkmark-circle-outline"></ion-icon>
-        <p>{{ i18n.t('dashboard.noDebtors') }}</p>
-      </div>
-    } @else {
-      <div class="debtor-list">
-        @for (entry of filteredDebtors(); track entry.member.id) {
-          <a [routerLink]="['/members', entry.member.id]" class="debtor-card">
-            <div class="debtor-avatar">{{ entry.member.name.charAt(0).toUpperCase() }}</div>
-            <div class="debtor-info">
-              <span class="debtor-name">{{ entry.member.name }}</span>
-              <span class="debtor-sub">{{ entry.member.email ?? entry.member.phone ?? '' }}</span>
-            </div>
-            <div class="debtor-right">
-              <span class="debtor-amount">{{ formatCurrency(entry.totalDebt) }}</span>
-              @if (entry.dueCount > 1) {
-                <span class="debtor-count">
-                  {{ entry.dueCount }}&nbsp;{{ i18n.t('dashboard.quotas') }}
-                </span>
-              }
-            </div>
+  @if (filteredDebtors().length === 0) {
+    <div class="empty">
+      <ion-icon name="checkmark-circle-outline" class="ok"></ion-icon>
+      <h3>{{ debtors().length === 0 ? i18n.t('dashboard.allCaughtUp') : i18n.t('members.noResults') }}</h3>
+      @if (debtors().length === 0) { <p>{{ i18n.t('dashboard.noDebtors') }}</p> }
+    </div>
+  } @else {
+    <div class="list">
+      @for (entry of filteredDebtors(); track entry.member.id) {
+        <article class="card debtor">
+          <a [routerLink]="['/members', entry.member.id]" class="row">
+            <span class="avatar avatar--danger">{{ entry.member.name.charAt(0).toUpperCase() }}</span>
+            <span class="row-body">
+              <span class="row-title">
+                <span>{{ entry.member.name }}</span>
+                @if (entry.member.memberNumber) { <span class="badge">#{{ entry.member.memberNumber }}</span> }
+              </span>
+              <span class="row-sub">
+                {{ entry.dueCount }} {{ entry.dueCount === 1 ? i18n.t('dashboard.quota') : i18n.t('dashboard.quotas') }}
+                @if (entry.overdue) { · <span class="overdue">{{ i18n.t('dashboard.overdue') }}</span> }
+              </span>
+            </span>
+            <span class="debtor-amount">{{ formatCurrency(entry.totalDebt) }}</span>
           </a>
-        }
-      </div>
-    }
-  </div>
+          <div class="debtor-actions">
+            @if (call(entry.member); as href) {
+              <a class="btn btn--soft btn--sm btn--square" [href]="href" [title]="i18n.t('contact.call')" [attr.aria-label]="i18n.t('contact.call')"><ion-icon name="call-outline"></ion-icon></a>
+            }
+            @if (mail(entry.member); as href) {
+              <a class="btn btn--soft btn--sm btn--square" [href]="href" [title]="i18n.t('contact.email')" [attr.aria-label]="i18n.t('contact.email')"><ion-icon name="mail-outline"></ion-icon></a>
+            }
+            <button class="btn btn--primary btn--sm pay" (click)="payFor.set(entry.member.id)">
+              <ion-icon name="checkmark-circle-outline"></ion-icon>{{ i18n.t('pay.markPaid') }}
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
 </div>
+
+@if (payEntry(); as entry) {
+  <app-pay-dialog [member]="entry.member" [dues]="entry.dues" (closed)="payFor.set(null)" />
+}

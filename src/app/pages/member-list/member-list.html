@@ -1,60 +1,83 @@
 <div class="page">
   <input #fileInput type="file" accept=".csv" style="display:none" (change)="handleFileImport($event)" />
-  <div class="toolbar">
-    <div class="search-wrap">
-      <ion-icon name="search-outline"></ion-icon>
-      <input
-        type="search"
-        [placeholder]="i18n.t('members.search')"
-        [(ngModel)]="search"
-        (ngModelChange)="search.set($event)"
-      />
-    </div>
-    <div class="filter-tabs">
-      @for (f of statusFilterOptions; track f) {
-        <button
-          class="filter-tab"
-          [class.active]="filter() === f"
-          (click)="filter.set(f)"
-        >{{ i18n.t('members.filter_' + f) }}</button>
-      }
-    </div>
-    <div class="dues-filter-tabs">
-      @for (f of duesFilterOptions; track f) {
-        <button
-          class="dues-filter-tab"
-          [class.active]="filter() === f"
-          (click)="filter.set(filter() === f ? 'all' : f)"
-        >{{ i18n.t('members.filter_' + f) }}</button>
-      }
-    </div>
-  </div>
 
-  @if (filtered().length === 0) {
-    <div class="empty-state">
-      <ion-icon name="person-outline"></ion-icon>
-      <p>{{ i18n.t('members.noResults') }}</p>
+  <header class="page-header">
+    <h1>{{ i18n.t('members.title') }}</h1>
+    <p>{{ i18n.t('members.summary', { active: '' + activeMembers().length, inactive: '' + (members().length - activeMembers().length) }) }}</p>
+  </header>
+
+  @if (members().length > 0) {
+    <div class="toolbar">
+      <div class="search">
+        <ion-icon name="search-outline"></ion-icon>
+        <input type="search" [placeholder]="i18n.t('members.search')" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </div>
+
+      <div class="segmented">
+        @for (f of statusFilterOptions; track f) {
+          <button [class.active]="filter() === f" (click)="filter.set(f)">{{ i18n.t('members.filter_' + f) }}</button>
+        }
+      </div>
+
+      <div class="chips">
+        @for (f of duesFilterOptions; track f) {
+          <button class="chip" [class.active]="filter() === f" (click)="filter.set(filter() === f ? 'all' : f)">
+            {{ i18n.t('members.filter_' + f) }}
+          </button>
+        }
+        <button class="chip sort-chip" (click)="sortBy.set(sortBy() === 'name' ? 'number' : 'name')">
+          <ion-icon name="swap-vertical-outline"></ion-icon>
+          {{ sortBy() === 'name' ? i18n.t('members.sortName') : i18n.t('members.sortNumber') }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (members().length === 0) {
+    <div class="empty">
+      <ion-icon name="people-outline"></ion-icon>
+      <h3>{{ i18n.t('members.emptyTitle') }}</h3>
+      <p>{{ i18n.t('members.emptyText') }}</p>
+      <button class="btn btn--primary" (click)="openAdd()"><ion-icon name="person-add-outline"></ion-icon>{{ i18n.t('members.addBtn') }}</button>
+      <button class="btn btn--ghost" (click)="fileInput.click()"><ion-icon name="cloud-upload-outline"></ion-icon>{{ i18n.t('csv.import') }}</button>
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="empty">
+      <ion-icon name="search-outline"></ion-icon>
+      <h3>{{ i18n.t('members.noResults') }}</h3>
+      <p>{{ i18n.t('members.noResultsHint') }}</p>
     </div>
   } @else {
-    <div class="member-list">
+    <div class="list">
       @for (m of filtered(); track m.id) {
-        <a [routerLink]="['/members', m.id]" class="member-card">
-          <div class="member-avatar">{{ m.name.charAt(0).toUpperCase() }}</div>
-          <div class="member-info">
-            <span class="member-name">{{ m.name }}</span>
-            @if (m.phone) { <span class="member-sub">{{ m.phone }}</span> }
-          </div>
-          <div class="member-dues">
-            @if (pendingDuesCount(m.id) > 0) {
-              <span class="badge-unpaid">{{ pendingDuesCount(m.id) }} {{ i18n.t('members.due') }}</span>
-              <span class="owed">{{ formatCurrency(totalOwed(m.id)) }}</span>
+        <article class="card member" [class.inactive]="!m.active">
+          <a [routerLink]="['/members', m.id]" class="row">
+            <span class="avatar" [class.avatar--muted]="!m.active">{{ m.name.charAt(0).toUpperCase() }}</span>
+            <span class="row-body">
+              <span class="row-title">
+                <span>{{ m.name }}</span>
+                @if (m.memberNumber) { <span class="badge badge--primary">#{{ m.memberNumber }}</span> }
+                @if (!m.active) { <span class="badge">{{ i18n.t('members.inactive') }}</span> }
+              </span>
+              @if (pendingDuesCount(m.id) > 0) {
+                <span class="row-sub owed">
+                  {{ pendingDuesCount(m.id) }} {{ pendingDuesCount(m.id) === 1 ? i18n.t('dashboard.quota') : i18n.t('dashboard.quotas') }}
+                  · {{ formatCurrency(totalOwed(m.id)) }}
+                </span>
+              } @else {
+                <span class="row-sub">{{ m.phone ?? m.email ?? i18n.t('members.noContact') }}</span>
+              }
+            </span>
+          </a>
+          <span class="quick">
+            @if (call(m); as href) {
+              <a class="btn btn--icon btn--sm" [href]="href" [title]="i18n.t('contact.call')" [attr.aria-label]="i18n.t('contact.call')"><ion-icon name="call-outline"></ion-icon></a>
             }
-            @if (!m.active) {
-              <span class="badge-inactive">{{ i18n.t('members.inactive') }}</span>
+            @if (mail(m); as href) {
+              <a class="btn btn--icon btn--sm" [href]="href" [title]="i18n.t('contact.email')" [attr.aria-label]="i18n.t('contact.email')"><ion-icon name="mail-outline"></ion-icon></a>
             }
-          </div>
-          <ion-icon name="chevron-forward-outline" class="chevron"></ion-icon>
-        </a>
+          </span>
+        </article>
       }
     </div>
   }
@@ -95,27 +118,27 @@
         </button>
       </div>
       <div class="modal-body">
-        <div class="form-group">
+        <div class="field">
           <label>{{ i18n.t('members.nameLabel') }}</label>
           <input type="text" [(ngModel)]="newName" [placeholder]="i18n.t('members.namePlaceholder')" />
         </div>
-        <div class="form-group">
+        <div class="field">
           <label>{{ i18n.t('members.phone') }}</label>
           <input type="tel" [(ngModel)]="newPhone" [placeholder]="i18n.t('members.phonePlaceholder')" />
         </div>
-        <div class="form-group">
+        <div class="field">
           <label>{{ i18n.t('members.email') }}</label>
           <input type="email" [(ngModel)]="newEmail" [placeholder]="i18n.t('members.emailPlaceholder')" />
         </div>
-        <div class="form-group">
+        <div class="field">
           <label>{{ i18n.t('members.notes') }}</label>
           <textarea [(ngModel)]="newNotes" rows="2" [placeholder]="i18n.t('members.notesPlaceholder')"></textarea>
         </div>
-        @if (addError()) { <p class="error-msg">{{ addError() }}</p> }
+        @if (addError()) { <p class="alert alert--error">{{ addError() }}</p> }
       </div>
       <div class="modal-footer">
-        <button class="btn-ghost" (click)="showAddModal.set(false)">{{ i18n.t('members.cancel') }}</button>
-        <button class="btn-primary" (click)="addMember()" [disabled]="addLoading() || !newName.trim()">
+        <button class="btn btn--ghost" (click)="showAddModal.set(false)">{{ i18n.t('members.cancel') }}</button>
+        <button class="btn btn--primary" (click)="addMember()" [disabled]="addLoading() || !newName.trim()">
           @if (addLoading()) { {{ i18n.t('members.adding') }} } @else { {{ i18n.t('members.add') }} }
         </button>
       </div>
@@ -171,12 +194,12 @@
             </div>
           }
         }
-        @if (importError()) { <p class="error-msg">{{ importError() }}</p> }
+        @if (importError()) { <p class="alert alert--error">{{ importError() }}</p> }
       </div>
       <div class="modal-footer">
-        <button class="btn-ghost" (click)="importPreview.set(null)">{{ i18n.t('members.cancel') }}</button>
+        <button class="btn btn--ghost" (click)="importPreview.set(null)">{{ i18n.t('members.cancel') }}</button>
         @if (importHasChanges) {
-          <button class="btn-primary" (click)="confirmImport()" [disabled]="importLoading()">
+          <button class="btn btn--primary" (click)="confirmImport()" [disabled]="importLoading()">
             @if (importLoading()) { {{ i18n.t('csv.importing') }} } @else { {{ i18n.t('csv.confirmImport') }} }
           </button>
         }
@@ -200,15 +223,15 @@
             {{ i18n.t('bulkGenerate.resultSummary', { created: '' + result.created, skipped: '' + result.skipped }) }}
           </p>
         } @else {
-          <div class="form-group">
+          <div class="field">
             <label>{{ i18n.t('bulkGenerate.yearLabel') }}</label>
             <input type="number" [ngModel]="bulkYear()" (ngModelChange)="bulkYear.set($event)" />
           </div>
-          <div class="form-group">
+          <div class="field">
             <label>{{ i18n.t('bulkGenerate.amountLabel') }}</label>
             <input type="number" [(ngModel)]="bulkAmount" min="0" step="0.01" />
           </div>
-          <div class="form-group">
+          <div class="field">
             <label>{{ i18n.t('bulkGenerate.descriptionLabel') }}</label>
             <input type="text" [(ngModel)]="bulkDescription" />
           </div>
@@ -219,16 +242,16 @@
               {{ i18n.t('bulkGenerate.alreadyHave', { count: '' + bulkPreview().skipped, year: '' + bulkYear() }) }}
             }
           </p>
-          @if (bulkError()) { <p class="error-msg">{{ bulkError() }}</p> }
+          @if (bulkError()) { <p class="alert alert--error">{{ bulkError() }}</p> }
         }
       </div>
       <div class="modal-footer">
         @if (bulkResult()) {
-          <button class="btn-primary" (click)="showBulkGenerate.set(false)">{{ i18n.t('members.cancel') }}</button>
+          <button class="btn btn--primary" (click)="showBulkGenerate.set(false)">{{ i18n.t('members.cancel') }}</button>
         } @else {
-          <button class="btn-ghost" (click)="showBulkGenerate.set(false)">{{ i18n.t('members.cancel') }}</button>
+          <button class="btn btn--ghost" (click)="showBulkGenerate.set(false)">{{ i18n.t('members.cancel') }}</button>
           <button
-            class="btn-primary"
+            class="btn btn--primary"
             (click)="confirmBulkGenerate()"
             [disabled]="bulkLoading() || !bulkDescription.trim() || bulkPreview().eligible === 0"
           >

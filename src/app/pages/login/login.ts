@@ -3,12 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n.service';
+import { LangSwitchComponent } from '../../components/lang-switch/lang-switch';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, LangSwitchComponent],
   templateUrl: './login.html',
-  styleUrl: './login.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class LoginComponent {
@@ -20,6 +20,7 @@ export class LoginComponent {
   password = '';
   error = signal('');
   loading = signal(false);
+  showPassword = signal(false);
 
   async onSubmit() {
     this.error.set('');

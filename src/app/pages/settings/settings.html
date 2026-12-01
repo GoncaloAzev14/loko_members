@@ -1,134 +1,142 @@
 <div class="page">
-  <div class="card">
-    <div class="card-section">
-      <div class="card-label">{{ i18n.t('settings.clubName') }}</div>
+  <header class="page-header">
+    <h1>{{ i18n.t('shell.settings') }}</h1>
+  </header>
+
+  <!-- Club -->
+  <section class="card club-card">
+    <img class="crest crest--md" src="crest.png" alt="" />
+    <div class="club-main">
+      <span class="label">{{ i18n.t('settings.clubName') }}</span>
       @if (!editingName()) {
-        <div class="card-row">
-          <span class="card-value">{{ clubService.club()?.name }}</span>
+        <div class="club-name-row">
+          <strong>{{ clubService.club()?.name }}</strong>
           @if (isAdmin) {
-            <button class="btn-icon-sm" (click)="startEditName()" [title]="i18n.t('settings.edit')">
+            <button class="btn btn--icon btn--sm" (click)="startEditName()" [title]="i18n.t('settings.edit')" [attr.aria-label]="i18n.t('settings.edit')">
               <ion-icon name="pencil-outline"></ion-icon>
             </button>
           }
         </div>
       } @else {
         <div class="inline-edit">
-          <input type="text" [(ngModel)]="newClubName" />
-          <button class="btn-ghost-sm" (click)="editingName.set(false)">{{ i18n.t('settings.cancel') }}</button>
-          <button class="btn-primary-sm" (click)="saveName()" [disabled]="savingName() || !newClubName.trim()">
-            @if (savingName()) { {{ i18n.t('settings.saving') }} } @else { {{ i18n.t('settings.save') }} }
-          </button>
+          <input type="text" [(ngModel)]="newClubName" class="field-input" />
+          <div class="inline-actions">
+            <button class="btn btn--ghost btn--sm" (click)="editingName.set(false)">{{ i18n.t('settings.cancel') }}</button>
+            <button class="btn btn--primary btn--sm" (click)="saveName()" [disabled]="savingName() || !newClubName.trim()">
+              @if (savingName()) { {{ i18n.t('settings.saving') }} } @else { {{ i18n.t('settings.save') }} }
+            </button>
+          </div>
         </div>
       }
     </div>
+  </section>
+
+  <!-- Members tools -->
+  <div class="section-head"><h3>{{ i18n.t('settings.sectionMembers') }}</h3></div>
+  <div class="list">
+    <button class="card row action" (click)="openAudit()">
+      <span class="avatar"><ion-icon name="time-outline"></ion-icon></span>
+      <span class="row-body">
+        <span class="row-title"><span>{{ i18n.t('audit.title') }}</span></span>
+        <span class="row-sub wrap">{{ i18n.t('audit.settingsHint') }}</span>
+      </span>
+      <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+    </button>
+
+    @if (isAdmin) {
+      <button class="card row action" (click)="showBackups.set(true)">
+        <span class="avatar"><ion-icon name="cloud-download-outline"></ion-icon></span>
+        <span class="row-body">
+          <span class="row-title"><span>{{ i18n.t('backup.title') }}</span></span>
+          <span class="row-sub wrap">{{ i18n.t('backup.settingsHint') }}</span>
+        </span>
+        <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+      </button>
+    }
+
+    @if (isAdmin && canSquash()) {
+      <button class="card row action" (click)="showSquash.set(true)">
+        <span class="avatar"><ion-icon name="git-compare-outline"></ion-icon></span>
+        <span class="row-body">
+          <span class="row-title">
+            <span>{{ i18n.t('squash.title') }}</span>
+            @if (inactiveCount()) { <span class="badge badge--danger">{{ i18n.t('squash.inactiveBadge', { count: '' + inactiveCount() }) }}</span> }
+          </span>
+          <span class="row-sub wrap">{{ i18n.t('squash.hint') }}</span>
+        </span>
+        <ion-icon name="chevron-forward-outline" class="chev"></ion-icon>
+      </button>
+    }
   </div>
 
+  <!-- Invite code -->
   @if (isAdmin) {
-    <div class="card">
-      <div class="card-section">
-        <div class="card-label">{{ i18n.t('settings.inviteCode') }}</div>
-        <p class="card-hint">{{ i18n.t('settings.inviteCodeHint') }}</p>
-        <div class="invite-row">
-          <span class="invite-code" [class.blurred]="!codeVisible()">
-            {{ codeVisible() ? clubService.club()?.inviteCode : '••••••' }}
-          </span>
-          <button class="btn-icon-sm" (click)="codeVisible.set(!codeVisible())" [title]="codeVisible() ? i18n.t('settings.hide') : i18n.t('settings.show')">
-            <ion-icon [name]="codeVisible() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
-          </button>
-          <button class="btn-icon-sm" (click)="copyCode()" [title]="i18n.t('settings.copy')">
-            <ion-icon name="copy-outline"></ion-icon>
-          </button>
-        </div>
-        <button class="btn-ghost-full" (click)="regenerateCode()" [disabled]="regenerating()">
-          <ion-icon name="refresh-outline"></ion-icon>
-          @if (regenerating()) { {{ i18n.t('settings.regenerating') }} } @else { {{ i18n.t('settings.regenerate') }} }
+    <div class="section-head"><h3>{{ i18n.t('settings.inviteCode') }}</h3></div>
+    <section class="card invite">
+      <p class="hint">{{ i18n.t('settings.inviteCodeHint') }}</p>
+      <div class="invite-row">
+        <span class="invite-code" [class.blurred]="!codeVisible()">{{ codeVisible() ? clubService.club()?.inviteCode : '••••••' }}</span>
+        <button class="btn btn--icon btn--sm" (click)="codeVisible.set(!codeVisible())" [title]="codeVisible() ? i18n.t('settings.hide') : i18n.t('settings.show')">
+          <ion-icon [name]="codeVisible() ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+        </button>
+        <button class="btn btn--icon btn--sm" (click)="copyCode()" [title]="i18n.t('settings.copy')">
+          <ion-icon [name]="codeCopied() ? 'checkmark-outline' : 'copy-outline'"></ion-icon>
         </button>
       </div>
-    </div>
+      <button class="btn btn--ghost btn--sm btn--block" (click)="regenerateCode()" [disabled]="regenerating()">
+        <ion-icon name="refresh-outline"></ion-icon>
+        @if (regenerating()) { {{ i18n.t('settings.regenerating') }} } @else { {{ i18n.t('settings.regenerate') }} }
+      </button>
+    </section>
   }
 
-  <div class="card">
-    <div class="card-section">
-      <div class="card-label">{{ i18n.t('settings.team') }}</div>
-      <div class="manager-list">
-        @for (m of managers(); track m.uid) {
-          <div class="manager-row">
-            <div class="manager-avatar">{{ m.name.charAt(0).toUpperCase() }}</div>
-            <div class="manager-info">
-              <span class="manager-name">{{ m.name }}</span>
-              <span class="manager-email">{{ m.email }}</span>
-            </div>
-            <span class="role-badge" [class.admin]="m.role === 'admin' || m.role === 'owner'">
-              {{ i18n.t('settings.role_' + (m.role === 'owner' ? 'admin' : m.role)) }}
-            </span>
-            @if (isAdmin && m.uid !== auth.uid) {
-              @if (m.role === 'manager') {
-                <button class="btn-icon-sm" (click)="confirmPromoteUid.set(m.uid)" [title]="i18n.t('settings.promoteToAdmin')">
-                  <ion-icon name="shield-checkmark-outline"></ion-icon>
-                </button>
-              }
-              @if (m.role !== 'admin' && m.role !== 'owner') {
-                <button class="btn-icon-sm btn-icon-danger" (click)="confirmRemoveUid.set(m.uid)" [title]="i18n.t('settings.remove')">
-                  <ion-icon name="remove-circle-outline"></ion-icon>
-                </button>
-              }
-            }
-          </div>
+  <!-- Team -->
+  <div class="section-head"><h3>{{ i18n.t('settings.team') }}</h3></div>
+  <section class="card team">
+    @for (m of managers(); track m.uid) {
+      <div class="row">
+        <span class="avatar">{{ m.name.charAt(0).toUpperCase() }}</span>
+        <span class="row-body">
+          <span class="row-title">
+            <span>{{ m.name }}</span>
+            @if (m.uid === auth.uid) { <span class="badge">{{ i18n.t('settings.you') }}</span> }
+          </span>
+          <span class="row-sub">{{ m.email }}</span>
+        </span>
+        <span class="badge" [class.badge--primary]="m.role === 'admin' || m.role === 'owner'">
+          {{ i18n.t('settings.role_' + (m.role === 'owner' ? 'admin' : m.role)) }}
+        </span>
+        @if (isAdmin && m.uid !== auth.uid) {
+          @if (m.role === 'manager') {
+            <button class="btn btn--icon btn--sm" (click)="confirmPromoteUid.set(m.uid)" [title]="i18n.t('settings.promoteToAdmin')" [attr.aria-label]="i18n.t('settings.promoteToAdmin')">
+              <ion-icon name="shield-checkmark-outline"></ion-icon>
+            </button>
+            <button class="btn btn--icon btn--sm danger" (click)="confirmRemoveUid.set(m.uid)" [title]="i18n.t('settings.remove')" [attr.aria-label]="i18n.t('settings.remove')">
+              <ion-icon name="remove-circle-outline"></ion-icon>
+            </button>
+          }
         }
       </div>
-    </div>
-  </div>
+    }
+  </section>
 
-  <button class="card action-card" (click)="openAudit()">
-    <span class="action-icon"><ion-icon name="time-outline"></ion-icon></span>
-    <span class="action-text">
-      <span class="action-title">{{ i18n.t('audit.title') }}</span>
-      <span class="action-hint">{{ i18n.t('audit.settingsHint') }}</span>
-    </span>
-    <ion-icon name="chevron-forward-outline" class="action-chevron"></ion-icon>
+  <!-- Preferences & account -->
+  <div class="section-head"><h3>{{ i18n.t('settings.language') }}</h3></div>
+  <app-lang-switch />
+
+  <button class="btn btn--ghost btn--block sign-out" (click)="auth.signOut()">
+    <ion-icon name="log-out-outline"></ion-icon>{{ i18n.t('shell.signOut') }}
   </button>
-
-  @if (isAdmin && canSquash()) {
-    <div class="card action-card action-card--stacked">
-      <span class="action-icon"><ion-icon name="git-compare-outline"></ion-icon></span>
-      <span class="action-text">
-        <span class="action-title">
-          {{ i18n.t('squash.title') }}
-          @if (inactiveCount()) {
-            <span class="action-badge">{{ i18n.t('squash.inactiveBadge', { count: '' + inactiveCount() }) }}</span>
-          }
-        </span>
-        <span class="action-hint">{{ i18n.t('squash.hint') }}</span>
-      </span>
-      <button class="btn-primary-sm action-cta" (click)="showSquash.set(true)">{{ i18n.t('squash.open') }}</button>
-    </div>
-  }
-
-  <div class="card">
-    <div class="card-section">
-      <div class="card-label">{{ i18n.t('settings.language') }}</div>
-      <div class="lang-switch">
-        <button [class]="i18n.lang() === 'en' ? 'btn-primary-sm' : 'btn-ghost-sm'" (click)="i18n.setLang('en')">English</button>
-        <button [class]="i18n.lang() === 'pt' ? 'btn-primary-sm' : 'btn-ghost-sm'" (click)="i18n.setLang('pt')">Português</button>
-      </div>
-    </div>
-  </div>
 </div>
 
 @if (confirmRemoveUid()) {
   <div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="confirmRemoveUid.set(null)">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3>{{ i18n.t('settings.removeTitle') }}</h3>
-      </div>
-      <div class="modal-body">
-        <p style="color: var(--text-secondary); margin: 0;">
-          {{ i18n.t('settings.removeConfirm') }}
-        </p>
-      </div>
+    <div class="modal modal--sm" (click)="$event.stopPropagation()">
+      <div class="modal-header"><h3>{{ i18n.t('settings.removeTitle') }}</h3></div>
+      <div class="modal-body"><p class="modal-text">{{ i18n.t('settings.removeConfirm') }}</p></div>
       <div class="modal-footer">
-        <button class="btn-ghost" (click)="confirmRemoveUid.set(null)">{{ i18n.t('settings.cancel') }}</button>
-        <button class="btn-danger" (click)="removeManager(confirmRemoveUid()!)">{{ i18n.t('settings.confirmRemove') }}</button>
+        <button class="btn btn--ghost" (click)="confirmRemoveUid.set(null)">{{ i18n.t('settings.cancel') }}</button>
+        <button class="btn btn--danger" (click)="removeManager(confirmRemoveUid()!)">{{ i18n.t('settings.confirmRemove') }}</button>
       </div>
     </div>
   </div>
@@ -136,18 +144,12 @@
 
 @if (confirmPromoteUid()) {
   <div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="confirmPromoteUid.set(null)">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3>{{ i18n.t('settings.promoteTitle') }}</h3>
-      </div>
-      <div class="modal-body">
-        <p style="color: var(--text-secondary); margin: 0;">
-          {{ i18n.t('settings.promoteConfirm') }}
-        </p>
-      </div>
+    <div class="modal modal--sm" (click)="$event.stopPropagation()">
+      <div class="modal-header"><h3>{{ i18n.t('settings.promoteTitle') }}</h3></div>
+      <div class="modal-body"><p class="modal-text">{{ i18n.t('settings.promoteConfirm') }}</p></div>
       <div class="modal-footer">
-        <button class="btn-ghost" (click)="confirmPromoteUid.set(null)">{{ i18n.t('settings.cancel') }}</button>
-        <button class="btn-primary" (click)="promoteToAdmin(confirmPromoteUid()!)">{{ i18n.t('settings.confirmPromote') }}</button>
+        <button class="btn btn--ghost" (click)="confirmPromoteUid.set(null)">{{ i18n.t('settings.cancel') }}</button>
+        <button class="btn btn--primary" (click)="promoteToAdmin(confirmPromoteUid()!)">{{ i18n.t('settings.confirmPromote') }}</button>
       </div>
     </div>
   </div>
@@ -155,4 +157,8 @@
 
 @if (showSquash()) {
   <app-squash-dialog (closed)="showSquash.set(false)" />
+}
+
+@if (showBackups()) {
+  <app-backups-dialog (closed)="showBackups.set(false)" />
 }

@@ -5,10 +5,11 @@
 .day-label {
   font-size: 0.75rem;
   font-weight: 600;
-  text-transform: capitalize;
   letter-spacing: 0.04em;
   color: var(--text-secondary);
   margin: 0 0 0.5rem 0.25rem;
+
+  &::first-letter { text-transform: uppercase; }
 }
 
 .entry-list {
@@ -110,7 +111,7 @@
   &--renumbered { background: rgba(245, 158, 11, 0.15); color: var(--primary); }
 }
 
-.chips {
+.tags {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -118,7 +119,7 @@
   ion-icon { color: var(--text-secondary); font-size: 0.875rem; }
 }
 
-.chip {
+.tag {
   font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;

@@ -63,6 +63,16 @@ export interface MemberAudit {
   batchId?: string; // groups every row written by one squash
 }
 
+// A full CSV export of the club's members and dues, saved automatically before a squash.
+export interface MemberBackup {
+  id: string;
+  csv: string;
+  memberCount: number;
+  reason: 'squash';
+  createdAt: Timestamp;
+  createdBy: { uid: string; name: string };
+}
+
 export interface Manager {
   uid: string;
   name: string;

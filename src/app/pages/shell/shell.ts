@@ -1,4 +1,4 @@
-import { Component, inject, signal, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, inject, signal, computed, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
@@ -20,6 +20,11 @@ export class ShellComponent {
   private router = inject(Router);
 
   dropdownOpen = signal(false);
+
+  initial = computed(() => {
+    const u = this.auth.currentUser();
+    return (u?.displayName || u?.email || '?').charAt(0).toUpperCase();
+  });
 
   activeTabIndex = toSignal(
     this.router.events.pipe(

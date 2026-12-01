@@ -1,0 +1,43 @@
+<div class="modal-backdrop" animate.leave="modal-backdrop--leaving" (click)="close()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{ i18n.t('pay.title') }}</h3>
+      <button class="modal-close" (click)="close()"><ion-icon name="close-outline"></ion-icon></button>
+    </div>
+
+    <div class="modal-body">
+      <div class="who">
+        <span class="avatar">{{ member().name.charAt(0).toUpperCase() }}</span>
+        <div>
+          <strong>{{ member().name }}</strong>
+          <span>{{ i18n.t('pay.hint') }}</span>
+        </div>
+      </div>
+
+      <div class="due-picks">
+        @for (d of dues(); track d.id) {
+          <button class="pick" [class.on]="selected().has(d.id)" (click)="toggle(d.id)">
+            <span class="box"><ion-icon name="checkmark-outline"></ion-icon></span>
+            <span class="pick-text">
+              <strong>{{ d.description }}</strong>
+              <span>{{ date(d) }}</span>
+            </span>
+            <span class="pick-amount">{{ currency(d.amount) }}</span>
+          </button>
+        }
+      </div>
+
+      @if (error()) {
+        <div class="alert alert--error"><ion-icon name="alert-circle-outline"></ion-icon>{{ error() }}</div>
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn--ghost" (click)="close()" [disabled]="saving()">{{ i18n.t('settings.cancel') }}</button>
+      <button class="btn btn--primary" (click)="confirm()" [disabled]="saving() || selected().size === 0">
+        @if (saving()) { <span class="spinner"></span> } @else { <ion-icon name="checkmark-circle-outline"></ion-icon> }
+        {{ i18n.t('pay.confirm', { amount: currency(total()) }) }}
+      </button>
+    </div>
+  </div>
+</div>
